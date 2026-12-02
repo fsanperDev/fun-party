@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, ExternalLink, Eye, EyeOff, ImageIcon, Loader2, Play, RotateCcw, SlidersHorizontal, Star, Users, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Eye, EyeOff, ImageIcon, Loader2, Play, RotateCcw, SlidersHorizontal, Star, Users, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,62 +7,31 @@ import { toast } from 'sonner';
 import { GameFormDialog } from '../components/GameFormDialog';
 import { GameIcon } from '../components/GameIcon';
 import { ImagesDialog } from '../components/ImagesDialog';
-import { Quote, RefBadge } from '../components/RulebookExtractDialog';
-import { RulebookSection } from '../components/RulebookSection';
-import { RulebookViewer } from '../components/RulebookViewer';
-import { useRulebook } from '../hooks/useRulebook';
-import { findRef, type SectionKey } from '../lib/rulebooks/extract';
 import { keys, useGame, useInvalidate } from '../hooks/queries';
 import { useAiAvailability, useAiRunning, useDeviceAiGeneration } from '../hooks/useAi';
-import { api } from '../lib/api';
-import { useBggAvailability } from '../hooks/useBgg';
+import { api, LOCAL_MODE } from '../lib/api';
 import type { Game } from '../lib/types';
 import { alpha, gameRule } from '../lib/utils';
 
-/** Página y cita de un paso, si viene del reglamento. */
-function StepRef({ game, section, text, onPage }: { game: Game; section: SectionKey; text: string; onPage?: (p: number) => void }) {
-  const ref = findRef(game.rules_refs, section, text);
-  if (!ref) return null;
-  return (
-    <>
-      <RefBadge page={ref.page} verified={ref.verified} onPage={onPage} />
-      <Quote quote={ref.quote} />
-    </>
-  );
-}
-
 /** Contenido de normas reutilizado en la ficha y en el panel "Normas" de la partida. */
 export function GameRules({ game }: { game: Game }) {
-  const { data: rulebook } = useRulebook(game.id);
-  const [page, setPage] = useState<number | null>(null);
-  const onPage = rulebook ? setPage : undefined;
-  const fromRulebook = game.rules_source === 'rulebook' && (game.rules_refs?.length ?? 0) > 0;
   return (
     <div className="space-y-6">
-      {fromRulebook && (
-        <p className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs text-zinc-400">
-          <BookOpen className="size-4 shrink-0 text-violet-300" />
-          Extraído del reglamento oficial. Cada paso indica su página{rulebook ? ' (pulsa para verla)' : ''} y la cita original.
-        </p>
-      )}
       {game.objective && (
         <div className="rounded-2xl border px-4 py-3" style={{ borderColor: alpha(game.color, 0.35), background: alpha(game.color, 0.08) }}>
           <p className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: game.color }}>
             Objetivo
           </p>
-          <p className="mt-1 text-[15px] text-zinc-100">
-            {game.objective}
-            <StepRef game={game} section="objective" text={game.objective} onPage={onPage} />
-          </p>
+          <p className="mt-1 text-[15px] text-zinc-100">{game.objective}</p>
         </div>
       )}
       {(
         [
-          ['Preparación', 'setup', game.setup],
-          ['Cómo se juega, paso a paso', 'rules', game.rules],
+          ['Preparación', game.setup],
+          ['Cómo se juega, paso a paso', game.rules],
         ] as const
       ).map(
-        ([title, section, steps]) =>
+        ([title, steps]) =>
           steps.length > 0 && (
             <section key={title}>
               <h3 className="mb-3 text-lg font-bold">{title}</h3>
@@ -75,10 +44,7 @@ export function GameRules({ game }: { game: Game }) {
                     >
                       {i + 1}
                     </span>
-                    <span>
-                      {s}
-                      <StepRef game={game} section={section} text={s} onPage={onPage} />
-                    </span>
+                    <span>{s}</span>
                   </li>
                 ))}
               </ol>
@@ -92,10 +58,7 @@ export function GameRules({ game }: { game: Game }) {
             {game.scoring_notes.map((s, i) => (
               <li key={i} className="flex gap-2 text-sm text-zinc-300">
                 <Star className="mt-0.5 size-4 shrink-0" style={{ color: game.color }} />
-                <span>
-                  {s}
-                  <StepRef game={game} section="scoring_notes" text={s} onPage={onPage} />
-                </span>
+                <span>{s}</span>
               </li>
             ))}
           </ul>
@@ -114,7 +77,6 @@ export function GameRules({ game }: { game: Game }) {
           <ExternalLink className="size-4" /> Reglamento oficial del fabricante
         </a>
       )}
-      {rulebook && <RulebookViewer meta={rulebook} open={page !== null} page={page ?? 1} onClose={() => setPage(null)} />}
     </div>
   );
 }
@@ -127,7 +89,6 @@ export default function GameDetail() {
   const [viewer, setViewer] = useState<string | null>(null);
   const invalidate = useInvalidate();
   const ai = useAiAvailability();
-  const bggSource = useBggAvailability().source;
   const deviceAi = useDeviceAiGeneration();
   const [retrying, setRetrying] = useState(false);
   const generating = useAiRunning(id);
@@ -248,12 +209,10 @@ export default function GameDetail() {
             </div>
           ) : (
             <button onClick={() => setManaging(true)} className="w-full rounded-2xl border border-dashed border-line-strong py-6 text-sm text-zinc-500">
-              {!bggSource ? 'Sin imágenes todavía. Añade una foto o un enlace de imagen.' : 'Sin imágenes todavía. Añade una foto o impórtalas de BoardGameGeek.'}
+              {LOCAL_MODE ? 'Sin imágenes todavía. Añade una foto o un enlace de imagen.' : 'Sin imágenes todavía. Añade una foto o impórtalas de BoardGameGeek.'}
             </button>
           )}
         </section>
-
-        <RulebookSection game={game} />
 
         <GameRules game={game} />
       </div>

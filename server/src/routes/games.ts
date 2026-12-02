@@ -4,7 +4,7 @@ import type { Repo } from '../core/repo.js';
 import type { Service } from '../core/service.js';
 import type { GameDoc } from '../engine/types.js';
 import { h, HttpError, str } from '../lib/http.js';
-import { bggIdFromUrl, bggSearchFirstId, bggThing, generateGameSheet, integrations } from '../lib/integrations.js';
+import { bggIdFromUrl, bggSearch, bggThing, generateGameSheet, integrations } from '../lib/integrations.js';
 
 export function gamesRouter(svc: Service, repo: Repo) {
   const r = Router();
@@ -31,7 +31,7 @@ export function gamesRouter(svc: Service, repo: Repo) {
           if (!current) return;
           const filled = applyGameFields(current, sheet as unknown as Record<string, unknown>);
           filled.name = sheet.name || name;
-          const bggId = await bggSearchFirstId(filled.name).catch(() => null);
+          const bggId = await bggSearch(filled.name).catch(() => null);
           if (bggId) {
             const thing = await bggThing(bggId).catch(() => null);
             if (thing?.image) {
@@ -42,8 +42,6 @@ export function gamesRouter(svc: Service, repo: Repo) {
           }
           filled.ai_status = 'ready';
           filled.ai_error = null;
-          filled.rules_source = 'ai';
-          filled.rules_refs = [];
           repo.put('games', filled);
         } catch (e) {
           const current = repo.get<GameDoc>('games', g.id);

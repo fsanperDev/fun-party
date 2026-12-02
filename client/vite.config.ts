@@ -23,7 +23,6 @@ export default defineConfig({
   // En GitHub Pages la web vive en /<nombre-del-repo>/ (VITE_BASE lo define el workflow).
   base: process.env.VITE_BASE || '/',
   plugins: [react(), tailwindcss(), spaFallback()],
-  worker: { format: 'es' },
   build: {
     target: 'es2022',
     rollupOptions: {

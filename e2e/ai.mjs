@@ -97,7 +97,7 @@ await page.getByRole('button', { name: 'Ocultar clave' }).click();
 await page.getByRole('button', { name: 'Probar clave' }).click();
 await page.getByText('Clave válida').waitFor();
 ok(anthropicCalls.at(-1).headers['anthropic-dangerous-direct-browser-access'] === 'true', 'Petición a Claude con cabecera de navegador');
-await page.getByRole('button', { name: 'Guardar' }).first().click();
+await page.getByRole('button', { name: 'Guardar' }).click();
 await page.getByText('Guardada:').waitFor();
 ok(await page.getByText('••••6789').isVisible(), 'Clave guardada y mostrada enmascarada');
 await shot('ia-ajustes');

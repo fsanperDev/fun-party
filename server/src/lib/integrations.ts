@@ -9,40 +9,77 @@
  * Sin las variables de entorno, los endpoints responden con un mensaje claro.
  */
 import { AI_PROMPT, parseJsonObject, type AiGameSheet } from '../core/ai-prompt.js';
-import { BGG_API, bggIdFromUrl, parseSearch, parseThing, type BggSearchResult, type BggThing } from '../core/bgg.js';
 import { HttpError } from './http.js';
+
+const BGG_BASE = 'https://boardgamegeek.com/xmlapi2';
 
 export const integrations = {
   aiEnabled: () => Boolean(process.env.ANTHROPIC_API_KEY),
   bggEnabled: () => Boolean(process.env.BGG_API_TOKEN),
 };
 
-export { bggIdFromUrl };
+function bggHeaders() {
+  return { Authorization: `Bearer ${process.env.BGG_API_TOKEN}` };
+}
 
-async function bggGet(path: string): Promise<string> {
-  if (!integrations.bggEnabled())
-    throw new HttpError(503, 'BoardGameGeek requiere configurar BGG_API_TOKEN en el servidor.');
-  const res = await fetch(`${BGG_API}/${path}`, { headers: { Authorization: `Bearer ${process.env.BGG_API_TOKEN}` } });
-  if (res.status === 401 || res.status === 403) throw new HttpError(502, 'BoardGameGeek rechazó el token (BGG_API_TOKEN).');
-  if (!res.ok) throw new HttpError(502, `BoardGameGeek respondió ${res.status}`);
-  return res.text();
+const decode = (s: string) =>
+  s
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+
+export function bggIdFromUrl(url: string): number | null {
+  const m = url.match(/boardgame(?:expansion)?\/(\d+)/i) ?? url.match(/^(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+export interface BggThing {
+  id: number;
+  name: string | null;
+  image: string | null;
+  thumbnail: string | null;
+  minPlayers: number | null;
+  maxPlayers: number | null;
+  publisher: string | null;
 }
 
 export async function bggThing(id: number): Promise<BggThing> {
-  const thing = parseThing(await bggGet(`thing?id=${id}`));
-  if (!thing) throw new HttpError(404, 'Ese juego no existe en BoardGameGeek');
-  return thing;
+  if (!integrations.bggEnabled())
+    throw new HttpError(503, 'Importar desde BoardGameGeek requiere configurar BGG_API_TOKEN en el servidor.');
+  const res = await fetch(`${BGG_BASE}/thing?id=${id}`, { headers: bggHeaders() });
+  if (!res.ok) throw new HttpError(502, `BoardGameGeek respondió ${res.status}`);
+  const xml = await res.text();
+  const tag = (t: string) => {
+    const m = xml.match(new RegExp(`<${t}>\\s*([^<]+?)\\s*</${t}>`));
+    return m ? decode(m[1]) : null;
+  };
+  const attr = (t: string) => {
+    const m = xml.match(new RegExp(`<${t}[^>]*value="([^"]*)"`));
+    return m ? decode(m[1]) : null;
+  };
+  const name = xml.match(/<name type="primary"[^>]*value="([^"]*)"/);
+  const pub = xml.match(/<link type="boardgamepublisher"[^>]*value="([^"]*)"/);
+  return {
+    id,
+    name: name ? decode(name[1]) : null,
+    image: tag('image'),
+    thumbnail: tag('thumbnail'),
+    minPlayers: Number(attr('minplayers')) || null,
+    maxPlayers: Number(attr('maxplayers')) || null,
+    publisher: pub ? decode(pub[1]) : null,
+  };
 }
 
-export async function bggSearch(query: string, exact = false): Promise<BggSearchResult[]> {
-  const q = encodeURIComponent(query);
-  return parseSearch(await bggGet(`search?query=${q}&type=boardgame${exact ? '&exact=1' : ''}`));
-}
-
-/** Id del juego con ese nombre exacto (para completar fichas creadas con IA). */
-export async function bggSearchFirstId(name: string): Promise<number | null> {
+export async function bggSearch(name: string): Promise<number | null> {
   if (!integrations.bggEnabled()) return null;
-  return (await bggSearch(name, true))[0]?.id ?? null;
+  const q = encodeURIComponent(name);
+  const res = await fetch(`${BGG_BASE}/search?query=${q}&type=boardgame&exact=1`, { headers: bggHeaders() });
+  if (!res.ok) return null;
+  const xml = await res.text();
+  const m = xml.match(/<item type="boardgame" id="(\d+)"/);
+  return m ? Number(m[1]) : null;
 }
 
 export async function generateGameSheet(name: string, context?: string): Promise<AiGameSheet> {

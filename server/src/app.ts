@@ -5,7 +5,6 @@ import path from 'node:path';
 import { createService } from './core/service.js';
 import { loadSeedGames, Store } from './db.js';
 import { errorHandler } from './lib/http.js';
-import { bggRouter } from './routes/bgg.js';
 import { gamesRouter } from './routes/games.js';
 import { matchesRouter } from './routes/matches.js';
 import { playersRouter } from './routes/players.js';
@@ -33,7 +32,6 @@ export function createApp({ dbFile, staticDir }: AppOptions) {
   app.use('/api/players', playersRouter(svc));
   app.use('/api/matches', matchesRouter(svc));
   app.use('/api/stats', statsRouter(svc));
-  app.use('/api/bgg', bggRouter());
   app.use('/api', (_req, res) => res.status(404).json({ detail: 'Ruta no encontrada' }));
 
   if (staticDir && fs.existsSync(path.join(staticDir, 'index.html'))) {
