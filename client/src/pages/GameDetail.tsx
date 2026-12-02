@@ -7,9 +7,11 @@ import { toast } from 'sonner';
 import { GameFormDialog } from '../components/GameFormDialog';
 import { GameIcon } from '../components/GameIcon';
 import { ImagesDialog } from '../components/ImagesDialog';
+import { RulebookSection } from '../components/RulebookSection';
 import { keys, useGame, useInvalidate } from '../hooks/queries';
 import { useAiAvailability, useAiRunning, useDeviceAiGeneration } from '../hooks/useAi';
-import { api, LOCAL_MODE } from '../lib/api';
+import { api } from '../lib/api';
+import { useBggAvailability } from '../hooks/useBgg';
 import type { Game } from '../lib/types';
 import { alpha, gameRule } from '../lib/utils';
 
@@ -89,6 +91,7 @@ export default function GameDetail() {
   const [viewer, setViewer] = useState<string | null>(null);
   const invalidate = useInvalidate();
   const ai = useAiAvailability();
+  const bggSource = useBggAvailability().source;
   const deviceAi = useDeviceAiGeneration();
   const [retrying, setRetrying] = useState(false);
   const generating = useAiRunning(id);
@@ -209,10 +212,12 @@ export default function GameDetail() {
             </div>
           ) : (
             <button onClick={() => setManaging(true)} className="w-full rounded-2xl border border-dashed border-line-strong py-6 text-sm text-zinc-500">
-              {LOCAL_MODE ? 'Sin imágenes todavía. Añade una foto o un enlace de imagen.' : 'Sin imágenes todavía. Añade una foto o impórtalas de BoardGameGeek.'}
+              {!bggSource ? 'Sin imágenes todavía. Añade una foto o un enlace de imagen.' : 'Sin imágenes todavía. Añade una foto o impórtalas de BoardGameGeek.'}
             </button>
           )}
         </section>
+
+        <RulebookSection game={game} />
 
         <GameRules game={game} />
       </div>

@@ -1,10 +1,13 @@
-import { Loader2, Sparkles, Trash2 } from 'lucide-react';
+import { Dice5, Loader2, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { keys, useInvalidate } from '../hooks/queries';
+import { useBggAvailability } from '../hooks/useBgg';
 import { gameContext, useAiAvailability } from '../hooks/useAi';
+import { bggSearch, bggThing, thingToGameFields, type BggSearchResult } from '../lib/bgg';
 import { generateGameSheet } from '../lib/ai';
+import { deleteRulebook } from '../lib/rulebooks/store';
 import { api } from '../lib/api';
 import { GAME_EMOJIS, PLAYER_COLORS } from '../lib/constants';
 import type { EndType, EntryMode, Game, ScoreMode, WinCondition } from '../lib/types';
@@ -125,6 +128,13 @@ export function GameFormDialog({
   // Campos que el usuario ha tocado en este formulario: la IA nunca los sobrescribe.
   const [touched, setTouched] = useState<Set<keyof FormState>>(new Set());
   const ai = useAiAvailability();
+  const bgg = useBggAvailability();
+  // Datos de BGG sin campo visible en el formulario (solo al crear un juego).
+  const [extra, setExtra] = useState<{ category?: string; bgg_id?: number; images?: string[]; image_url?: string | null }>({});
+  const [suggestions, setSuggestions] = useState<BggSearchResult[]>([]);
+  const [bggState, setBggState] = useState<{ status: 'idle' | 'searching' | 'loading' | 'error'; message?: string }>({ status: 'idle' });
+  const [searchOn, setSearchOn] = useState(true);
+  const searchSeq = useRef(0);
   const latest = useRef(f);
   latest.current = f;
   const touchedRef = useRef(touched);
@@ -137,6 +147,10 @@ export function GameFormDialog({
     if (open) {
       setF(toForm(game, initialName));
       setTouched(new Set());
+      setExtra({});
+      setSuggestions([]);
+      setBggState({ status: 'idle' });
+      setSearchOn(true);
     }
   }, [open, game, initialName]);
 
@@ -145,13 +159,65 @@ export function GameFormDialog({
     setTouched((t) => new Set(t).add(k));
   };
 
+  // Autocompletado con BoardGameGeek al escribir el nombre (solo en «Nuevo juego»).
+  const bggSource = bgg.source;
+  const sourceKey = bggSource ? (bggSource.kind === 'server' ? 'server' : `${bggSource.cfg.proxyUrl}|${bggSource.cfg.token}`) : '';
+  useEffect(() => {
+    const q = f.name.trim();
+    if (!open || game || !bggSource || !searchOn || q.length < 3) {
+      setSuggestions([]);
+      setBggState((s) => (s.status === 'searching' ? { status: 'idle' } : s));
+      return;
+    }
+    const seq = ++searchSeq.current;
+    const t = setTimeout(async () => {
+      setBggState({ status: 'searching' });
+      try {
+        const r = await bggSearch(bggSource, q);
+        if (seq !== searchSeq.current) return;
+        setSuggestions(r.slice(0, 8));
+        setBggState({ status: 'idle' });
+      } catch (e) {
+        if (seq !== searchSeq.current) return;
+        setSuggestions([]);
+        setBggState({ status: 'error', message: (e as Error).message });
+      }
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.name, open, game, sourceKey, searchOn]);
+
+  async function pickBgg(s: BggSearchResult) {
+    if (!bggSource) return;
+    searchSeq.current++;
+    setSuggestions([]);
+    setSearchOn(false);
+    setBggState({ status: 'loading' });
+    try {
+      const d = thingToGameFields(await bggThing(bggSource, s.id));
+      const base = latest.current;
+      const t = touchedRef.current;
+      const next: FormState = { ...base, name: d.name || s.name };
+      if (d.manufacturer && (!t.has('manufacturer') || !base.manufacturer.trim())) next.manufacturer = d.manufacturer;
+      if (d.min_players && !t.has('min_players')) next.min_players = String(d.min_players);
+      if (d.max_players && !t.has('max_players')) next.max_players = String(d.max_players);
+      if (d.aliases.length && !base.aliases.trim()) next.aliases = d.aliases.join(', ');
+      setF(next);
+      setExtra({ category: d.category, bgg_id: d.bgg_id, images: d.image ? [d.image] : [], image_url: d.image });
+      setBggState({ status: 'idle' });
+      toast.success(`Datos de BoardGameGeek: ${next.name}`);
+    } catch (e) {
+      setBggState({ status: 'error', message: (e as Error).message });
+    }
+  }
+
   /** "Completar con IA": rellena solo lo vacío y no pisa nada de lo escrito. */
   async function completeWithAi() {
     if (!f.name.trim()) return toast.error('Escribe primero el nombre del juego');
     setAiBusy(true);
     try {
       const current = toPayload(f);
-      const context = gameContext({ ...current, category: game?.category });
+      const context = gameContext({ ...current, category: game?.category ?? extra.category });
       const sheet = ai.server ? await api.games.aiSheet(f.name.trim(), context) : await generateGameSheet(ai.device!, f.name.trim(), context);
       const proposed = toForm({ ...sheet, name: f.name } as Partial<Game>);
       const textFields: (keyof FormState)[] = ['description', 'objective', 'setup', 'rules', 'scoring_notes', 'aliases', 'manufacturer'];
@@ -190,7 +256,7 @@ export function GameFormDialog({
       return toast.error('Indica el número de rondas');
     setSaving(true);
     try {
-      const saved = game ? await api.games.update(game.id, toPayload(f)) : await api.games.create(toPayload(f));
+      const saved = game ? await api.games.update(game.id, toPayload(f)) : await api.games.create({ ...toPayload(f), ...extra });
       await invalidate(keys.games, keys.game(saved.id));
       toast.success(game ? 'Parámetros guardados' : 'Juego creado');
       onClose();
@@ -215,6 +281,7 @@ export function GameFormDialog({
     const ok = await confirm({ title: `¿Eliminar ${game.name}?`, description: 'Las partidas ya jugadas se conservan.', confirmLabel: 'Eliminar', danger: true });
     if (!ok) return;
     await api.games.remove(game.id);
+    await deleteRulebook(game.id).catch(() => undefined);
     await invalidate(keys.games);
     onClose();
     navigate('/juegos');
@@ -228,13 +295,70 @@ export function GameFormDialog({
         <div className="flex gap-2">
           <div className="flex-1">
             <label className="label">Nombre</label>
-            <input className="field" placeholder="Ej. Dobble" value={f.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+            <div className="relative">
+              <input
+                className="field"
+                placeholder="Ej. Dobble"
+                value={f.name}
+                onChange={(e) => {
+                  set('name', e.target.value);
+                  setSearchOn(true);
+                  if (extra.bgg_id) setExtra({});
+                }}
+                onKeyDown={(e) => e.key === 'Escape' && suggestions.length > 0 && (e.stopPropagation(), setSuggestions([]))}
+                autoFocus
+                aria-label="Nombre del juego"
+                role="combobox"
+                aria-expanded={suggestions.length > 0}
+                aria-controls="bgg-suggestions"
+                aria-autocomplete="list"
+              />
+              {(bggState.status === 'searching' || bggState.status === 'loading') && (
+                <Loader2 aria-label="Buscando en BoardGameGeek" className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-zinc-400" />
+              )}
+              {suggestions.length > 0 && (
+                <ul
+                  id="bgg-suggestions"
+                  role="listbox"
+                  aria-label="Juegos en BoardGameGeek"
+                  className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface-2 py-1 shadow-xl"
+                >
+                  {suggestions.map((s) => (
+                    <li key={s.id} role="option" aria-selected={false}>
+                      <button
+                        type="button"
+                        onClick={() => pickBgg(s)}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-violet-500/15"
+                      >
+                        <Dice5 className="size-3.5 shrink-0 text-violet-300" />
+                        <span className="flex-1 truncate">
+                          {s.name}
+                          {s.year ? <span className="text-zinc-500"> ({s.year})</span> : null}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           <div className="w-28">
             <label className="label">Etiqueta</label>
             <input className="field" value={f.entry_label} onChange={(e) => set('entry_label', e.target.value)} />
           </div>
         </div>
+
+        {!game && extra.bgg_id && (
+          <p className="-mt-2 flex items-center gap-1.5 text-xs text-emerald-300">
+            <Dice5 className="size-3.5" /> Datos e imagen de BoardGameGeek añadidos
+            {extra.category ? ` · ${extra.category}` : ''}
+          </p>
+        )}
+        {!game && bggState.status === 'error' && (
+          <p role="status" className="-mt-2 text-xs text-zinc-500">
+            BoardGameGeek no disponible ahora: {bggState.message} Puedes rellenar la ficha a mano.
+          </p>
+        )}
 
         <div>
           <label className="label">Icono y color</label>

@@ -44,7 +44,7 @@ await q.getByText('Copia importada').waitFor(); await q.goto(B,W); await q.getBy
 ok(true,'Importar copia en otro dispositivo');
 // la ficha no ofrece BGG y la IA explica que no está disponible
 await p.goto(B+'juegos/skyjo',W); await p.getByRole('button',{name:'Gestionar'}).click();
-ok(!(await p.getByText('boardgamegeek.com').count()),'Sin importación BGG en la versión estática');
+ok(!(await p.getByText('boardgamegeek.com').count()),'Sin importación BGG si no hay intermediario configurado');
 await p.keyboard.press('Escape');
 await p.goto(B+'dashboard',W); await p.getByText('Dashboard').first().waitFor();
 

@@ -31,6 +31,8 @@ jobs:
         env:
           VITE_STORAGE: local
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Opcional: dirección del intermediario de BGG (Settings › Secrets and variables › Actions › Variables).
+          VITE_BGG_PROXY_URL: ${{ vars.BGG_PROXY_URL }}
       - name: Comprobar que no hay claves en la web
         run: node scripts/check-secrets.mjs client/dist
       - uses: actions/configure-pages@v5

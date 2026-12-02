@@ -6,14 +6,15 @@
   "license": "MIT",
   "workspaces": [
     "server",
-    "client"
+    "client",
+    "bgg-proxy"
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client && npm run build -w server",
     "start": "npm run start -w server",
-    "test": "npm test -w server && npm test -w client",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "npm test -w server && npm test -w client && npm test -w bgg-proxy",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client && npm run typecheck -w bgg-proxy",
     "e2e": "node e2e/run.mjs"
   },
   "devDependencies": {

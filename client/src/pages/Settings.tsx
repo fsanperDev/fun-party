@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AiSettings } from '../components/AiSettings';
+import { BggSettings } from '../components/BggSettings';
 import { PageHeader } from '../components/AppShell';
 import { GamesManager } from '../components/GamesManager';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -15,6 +16,8 @@ import { keys, useInvalidate, useMatches, usePlayers } from '../hooks/queries';
 import { api } from '../lib/api';
 import { VOICE_HELP } from '../lib/constants';
 import { getBackup } from '../lib/local/backup';
+import { exportRulebooks, importRulebooks } from '../lib/rulebooks/store';
+import { useRefreshRulebooks, useRulebookList } from '../hooks/useRulebook';
 import type { Player } from '../lib/types';
 import { joinNames, shortDate } from '../lib/utils';
 
@@ -128,10 +131,28 @@ function BackupCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
   const confirm = useConfirm();
+  const { data: rulebooks = [] } = useRulebookList();
+  const refreshRulebooks = useRefreshRulebooks();
+  const [withRulebooks, setWithRulebooks] = useState(false);
+  const [busy, setBusy] = useState(false);
   if (!backup) return null;
 
-  function download() {
-    const blob = new Blob([JSON.stringify(backup!.export(), null, 1)], { type: 'application/json' });
+  async function download() {
+    setBusy(true);
+    try {
+      const data = backup!.export() as Record<string, unknown>;
+      // Los reglamentos (de las editoriales) solo se incluyen si se marca la casilla.
+      if (withRulebooks && rulebooks.length) data.rulebooks = await exportRulebooks();
+      save(data);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function save(data: unknown) {
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `fun-party-${new Date().toISOString().slice(0, 10)}.json`;
@@ -150,9 +171,12 @@ function BackupCard() {
     if (fileRef.current) fileRef.current.value = '';
     if (!ok) return;
     try {
-      await backup!.import(JSON.parse(await file.text()));
+      const data = JSON.parse(await file.text()) as { rulebooks?: unknown };
+      await backup!.import(data);
+      const n = await importRulebooks(data.rulebooks);
+      await refreshRulebooks();
       await qc.invalidateQueries();
-      toast.success('Copia importada');
+      toast.success(n ? `Copia importada (con ${n} reglamento${n === 1 ? '' : 's'})` : 'Copia importada');
     } catch (e) {
       toast.error((e as Error).message || 'No se pudo leer el archivo');
     }
@@ -166,8 +190,14 @@ function BackupCard() {
         {backup.persistent ? '' : ' (este navegador no permite guardarlos: se perderán al cerrar)'}. Exporta una copia para
         pasarlos a otro móvil o guardarlos.
       </p>
+      {rulebooks.length > 0 && (
+        <label className="mt-3 flex items-center gap-2 text-sm text-zinc-300">
+          <input type="checkbox" checked={withRulebooks} onChange={(e) => setWithRulebooks(e.target.checked)} className="size-4 accent-violet-500" />
+          Incluir reglamentos ({rulebooks.length})
+        </label>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={download}>
+        <Button variant="secondary" onClick={download} disabled={busy}>
           <Download className="size-4" /> Exportar
         </Button>
         <Button variant="secondary" onClick={() => fileRef.current?.click()}>
@@ -233,7 +263,7 @@ export default function Settings() {
         options={[
           { value: 'jugadores', label: 'Jugadores' },
           { value: 'juegos', label: 'Juegos' },
-          { value: 'ia', label: 'IA' },
+          { value: 'ia', label: 'IA y BGG' },
           { value: 'voz', label: 'Voz' },
           { value: 'partidas', label: 'Partidas' },
         ]}
@@ -241,7 +271,12 @@ export default function Settings() {
       {tab === 'jugadores' && <PlayersTab />}
       {tab === 'juegos' && <GamesManager />}
       {tab === 'voz' && <VoiceTab />}
-      {tab === 'ia' && <AiSettings />}
+      {tab === 'ia' && (
+        <div className="space-y-6">
+          <AiSettings />
+          <BggSettings />
+        </div>
+      )}
       {tab === 'partidas' && <MatchesTab />}
     </div>
   );

@@ -2,7 +2,9 @@ import { ImagePlus, Link2, Loader2, Star, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { keys, useInvalidate } from '../hooks/queries';
-import { api, LOCAL_MODE } from '../lib/api';
+import { useBggAvailability } from '../hooks/useBgg';
+import { api } from '../lib/api';
+import { bggIdFromUrl, bggThing } from '../lib/bgg';
 import type { Game } from '../lib/types';
 import { cn, imageFileToDataUrl } from '../lib/utils';
 import { Button } from './ui/Button';
@@ -15,6 +17,7 @@ export function ImagesDialog({ game, open, onClose }: { game: Game; open: boolea
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const invalidate = useInvalidate();
+  const { source } = useBggAvailability();
 
   async function save(images: string[], image_url: string | null) {
     await api.games.update(game.id, { images, image_url });
@@ -50,7 +53,17 @@ export function ImagesDialog({ game, open, onClose }: { game: Game; open: boolea
   async function importBgg() {
     setBusy(true);
     try {
-      await api.games.importBgg(game.id, bgg.trim());
+      if (!source) throw new Error('Configura BoardGameGeek en Ajustes › IA y BGG');
+      if (source.kind === 'server') {
+        await api.games.importBgg(game.id, bgg.trim());
+      } else {
+        const id = bggIdFromUrl(bgg);
+        if (!id) throw new Error('Pega el enlace del juego en boardgamegeek.com o su número');
+        const t = await bggThing(source, id);
+        const img = t.image ?? t.thumbnail;
+        const images = img && !game.images.includes(img) ? [...game.images, img] : game.images;
+        await api.games.update(game.id, { images, image_url: game.image_url ?? images[0] ?? null, bgg_id: id });
+      }
       await invalidate(keys.games, keys.game(game.id));
       setBgg('');
       toast.success('Imágenes importadas');
@@ -98,7 +111,7 @@ export function ImagesDialog({ game, open, onClose }: { game: Game; open: boolea
             <Link2 className="size-4" />
           </Button>
         </div>
-        {!LOCAL_MODE && (
+        {source && (
         <div className="rounded-2xl border border-line p-3">
           <p className="mb-2 text-xs text-zinc-400">Importar imágenes oficiales: pega el enlace del juego en boardgamegeek.com</p>
           <div className="flex gap-2">

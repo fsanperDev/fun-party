@@ -1,0 +1,13 @@
+# Intermediario de Fun Party para BoardGameGeek (Cloudflare Workers).
+# Guía completa: docs/BGG-PROXY.md
+name = "fun-party-bgg"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Webs que pueden usar este intermediario (separadas por comas).
+ALLOWED_ORIGINS = "https://fsanperdev.github.io,http://localhost:5173,http://localhost:4173"
+
+# Opcional: token de BGG guardado en Cloudflare (no aquí). Si lo configuras con
+#   npx wrangler secret put BGG_API_TOKEN
+# cualquiera que use tu web podrá buscar en BGG sin poner su propio token.

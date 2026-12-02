@@ -17,6 +17,26 @@ import { VOICE_EVENT } from '../lib/speech';
 import type { Match, Round } from '../lib/types';
 import { alpha, cn, fmt, joinNames, matchRule } from '../lib/utils';
 import { GameRules } from './GameDetail';
+import { RulebookViewer } from '../components/RulebookViewer';
+import { useRulebook } from '../hooks/useRulebook';
+
+/** En «Normas» de la partida: acceso al reglamento oficial guardado en el dispositivo. */
+function RulebookLink({ gameId }: { gameId: string }) {
+  const { data: rulebook } = useRulebook(gameId);
+  const [open, setOpen] = useState(false);
+  if (!rulebook) return null;
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="mb-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-sm font-semibold hover:bg-surface-2"
+      >
+        <BookOpen className="size-4" /> Ver reglamento oficial ({rulebook.pages} págs.)
+      </button>
+      <RulebookViewer meta={rulebook} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
 
 function summaryLine(m: Match, total: number): string {
   const s = m.settings;
@@ -323,6 +343,7 @@ export default function MatchPage() {
       </Sheet>
 
       <Sheet open={panel === 'rules'} onClose={() => setPanel(null)} title={`Normas · ${m.game_name}`}>
+        <RulebookLink gameId={m.game_id} />
         {game ? <GameRules game={game} /> : <p className="text-sm text-zinc-400">No hay normas guardadas para este juego.</p>}
       </Sheet>
 

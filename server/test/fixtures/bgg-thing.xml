@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?><items termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+<item type="boardgame" id="63268">
+  <thumbnail>https://cf.geekdo-images.com/thumb/img/abc=/fit-in/200x150/pic1903816.jpg</thumbnail>
+  <image>https://cf.geekdo-images.com/original/img/xyz=/0x0/pic1903816.jpg</image>
+  <name type="primary" sortindex="1" value="Spot it!" />
+  <name type="alternate" sortindex="1" value="Dobble" />
+  <name type="alternate" sortindex="1" value="Ловкий Бонс" />
+  <name type="alternate" sortindex="1" value="Dobble: Clásico" />
+  <description>Spot it! is a speedy observation game.&#10;&#10;Each card has 8 symbols &amp;mdash; and &amp;quot;exactly one&amp;quot; matches.&#10;</description>
+  <yearpublished value="2009" />
+  <minplayers value="2" />
+  <maxplayers value="8" />
+  <playingtime value="15" />
+  <link type="boardgamecategory" id="1032" value="Action / Dexterity" />
+  <link type="boardgamecategory" id="1030" value="Party Game" />
+  <link type="boardgamepublisher" id="1391" value="Asmodee" />
+  <link type="boardgamepublisher" id="99" value="(Uncredited)" />
+  <link type="boardgamepublisher" id="4304" value="Zygomatic" />
+</item>
+</items>

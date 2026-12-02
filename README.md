@@ -40,11 +40,14 @@ fun-party/
 │  └─ test/                Tests del motor y de la API (Vitest + Supertest)
 ├─ client/                 SPA React 19 + Vite + Tailwind v4 + TanStack Query + Motion + Recharts
 │  └─ src/{pages,components,hooks,lib}
+├─ bgg-proxy/              Intermediario opcional de BoardGameGeek (Cloudflare Worker)
 ├─ e2e/run.mjs             Recorrido completo en navegador (Playwright)
 ├─ e2e/pages.mjs           Prueba de la versión GitHub Pages (modo local)
 ├─ e2e/ai.mjs              Prueba de la IA con clave propia (proveedores simulados)
+├─ e2e/bgg.mjs             Prueba de BoardGameGeek en Pages (intermediario simulado)
 ├─ scripts/check-secrets.mjs  Falla si alguna clave acaba en la web compilada
 ├─ .github/workflows/      CI (tests) y publicación en GitHub Pages
+├─ docs/BGG-PROXY.md       Guía para publicar el intermediario de BGG
 └─ docs/AUDITORIA.md       Inventario de la app original y decisiones de reconstrucción
 ```
 
@@ -99,7 +102,7 @@ Hay una versión **100 % estática** que se publica sola en GitHub Pages. Ejecut
 
 Diferencias con la versión con servidor:
 - Los datos viven en cada dispositivo. Para pasarlos de uno a otro usa **Ajustes › Partidas › Copia de seguridad** (Exportar / Importar JSON).
-- «Importar desde BoardGameGeek» no está disponible, porque necesita un token en un servidor. La IA funciona con tu propia clave (ver más abajo). El resto funciona igual, incluida la voz (Pages sirve con HTTPS).
+- La IA funciona con tu propia clave y BoardGameGeek con un pequeño intermediario gratuito (ver más abajo). El resto funciona igual, incluida la voz (Pages sirve con HTTPS).
 
 Para compilarla en local: `VITE_STORAGE=local VITE_BASE=/fun-party/ npm run build -w client`.
 
@@ -108,10 +111,30 @@ Para compilarla en local: `VITE_STORAGE=local VITE_BASE=/fun-party/ npm run buil
 «Crear ficha con IA» y «Completar con IA» funcionan también en GitHub Pages con **tu propia clave**:
 
 1. Consigue una clave de [Claude](https://console.anthropic.com/settings/keys), [Gemini](https://aistudio.google.com/apikey) o [ChatGPT](https://platform.openai.com/api-keys) y pon un **límite de gasto** en la consola del proveedor.
-2. En la app, abre **Ajustes › IA**, elige el proveedor, pega la clave, pulsa **Probar clave** y luego **Guardar**. El modelo sugerido se puede cambiar.
+2. En la app, abre **Ajustes › IA y BGG**, elige el proveedor, pega la clave, pulsa **Probar clave** y luego **Guardar**. El modelo sugerido se puede cambiar.
 3. En **Juegos › Añadir**, escribe el nombre y pulsa **Crear ficha con IA**. En el formulario manual, **Completar con IA** rellena solo los campos vacíos y no cambia lo que ya hayas escrito.
 
 La clave se guarda **solo en ese dispositivo** (en el navegador). No se sube al repositorio ni a la web y no se incluye en la copia de seguridad, así que en cada dispositivo hay que introducirla una vez. Si el servidor tiene `ANTHROPIC_API_KEY`, se usa primero la del servidor.
+
+### Reglamento oficial de cada juego
+
+En la ficha de cada juego, la sección **Reglamento** guarda el reglamento oficial de la editorial para consultarlo durante la partida (**Partida › Normas › Ver reglamento oficial**):
+
+- **Subir PDF o fotos**: un PDF (hasta 30 MB) o fotos de las páginas (hasta 60). Del PDF se extrae el texto página a página; si es un escaneo sin texto, la app lo avisa.
+- **Usar enlace**: descarga el PDF desde el enlace oficial (se rellena con «Reglas oficiales» de la ficha). Muchas webs de editoriales no permiten la descarga desde otra web; en ese caso la app ofrece abrir el enlace para descargarlo y subirlo a mano. Si algún día configuras el intermediario de BGG, se usa también para estas descargas.
+- **Ver**, **Reemplazar** y **Eliminar**. El visor pasa páginas con botones, con las flechas del teclado o escribiendo el número.
+
+Usa el reglamento oficial de la editorial: los archivos de «Files» de BoardGameGeek suelen ser traducciones o resúmenes no oficiales.
+
+Los reglamentos se guardan **solo en ese dispositivo** (IndexedDB) y nunca se suben al repositorio ni a la web: su texto pertenece a las editoriales. La copia de seguridad solo los incluye si marcas **Incluir reglamentos** al exportar.
+
+### BoardGameGeek (búsqueda por nombre e imágenes oficiales)
+
+Al escribir el nombre en **Juegos › Añadir › Manual** aparecen sugerencias de BoardGameGeek; al elegir una se rellenan editorial, nº de jugadores, categoría, nombres alternativos e imagen oficial. En **Imágenes** se puede importar la imagen pegando el enlace de BGG.
+
+La API de BGG exige un token y no admite peticiones desde una web, así que hace falta un **intermediario** (`bgg-proxy/`, un Cloudflare Worker gratuito). El token puede estar en el intermediario (sirve para todos) o en **Ajustes › IA y BGG** de cada dispositivo (solo se envía al intermediario). Paso a paso en [docs/BGG-PROXY.md](docs/BGG-PROXY.md). Con el servidor propio basta con `BGG_API_TOKEN`.
+
+Si BGG no está configurado o falla, el formulario funciona igual a mano.
 
 ### Usarlo desde el móvil
 
@@ -128,7 +151,8 @@ Copia `.env.example` a `.env` o define las variables en tu sistema. Todas son op
 | `STATIC_DIR` | `client/dist` | Carpeta del frontend compilado. |
 | `ANTHROPIC_API_KEY` | — | Activa «Crear ficha con IA». Sin ella, el botón aparece desactivado y explica el motivo. |
 | `AI_MODEL` | `claude-sonnet-5-5` | Modelo usado para generar la ficha. |
-| `BGG_API_TOKEN` | — | Activa «Importar desde BoardGameGeek» (la API XML de BGG exige token). |
+| `BGG_API_TOKEN` | — | Activa BoardGameGeek en el servidor (la API XML de BGG exige token). |
+| `VITE_BGG_PROXY_URL` | — | Dirección del intermediario `bgg-proxy` incluida en la web (en Pages, variable de repositorio `BGG_PROXY_URL`). |
 | `VITE_API_URL` | (mismo origen) | Solo si sirves el frontend en otro dominio que la API. |
 | `VITE_STORAGE` | — | `local` = versión sin servidor (GitHub Pages, datos en el navegador). |
 | `VITE_BASE` | `/` | Ruta base de la web (en Pages, `/<repositorio>/`; el workflow la pone sola). |
@@ -138,8 +162,8 @@ El repositorio no incluye ninguna clave ni credencial.
 ## Tests
 
 ```bash
-npm test                 # motor + API (servidor) y parser de voz (cliente)
-npm run typecheck        # TypeScript estricto en ambos paquetes
+npm test                 # servidor, cliente e intermediario de BGG
+npm run typecheck        # TypeScript estricto en los tres paquetes
 ```
 
 Recorrido E2E en navegador (opcional; necesita Playwright y Chrome/Chromium):
@@ -152,6 +176,8 @@ BASE_URL=http://localhost:8001 npm run e2e
 
 El recorrido da de alta jugadores y juega partidas de Skyjo, UNO, La Cuenta, Virus! y UNO Team. Usa la voz escrita y el Dashboard, y comprueba los resultados contra la API (38 comprobaciones). Las capturas se guardan en `e2e/screenshots/`.
 
+Para la versión de GitHub Pages hay tres recorridos más (`npm run build` con `VITE_STORAGE=local VITE_BASE=/fun-party/` y la carpeta servida en `/fun-party/`): `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado) y `e2e/rulebook.mjs` (reglamento: genera un PDF de prueba, lo sube, lo ve por páginas, lo descarga por enlace y lo exporta/importa). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
+
 ## API
 
 | Método | Ruta | Descripción |
@@ -161,6 +187,7 @@ El recorrido da de alta jugadores y juega partidas de Skyjo, UNO, La Cuenta, Vir
 | GET/PUT/DELETE | `/api/games/:id` | Ver / editar (parámetros, imágenes, ocultar) / borrar (solo juegos creados por ti). |
 | POST | `/api/games/:id/reset` | Restablecer valores oficiales. |
 | POST | `/api/games/:id/bgg` | Importar imagen de BoardGameGeek (requiere `BGG_API_TOKEN`). |
+| GET | `/api/bgg/search?q=` · `/api/bgg/thing?id=` | Buscar en BGG / datos de un juego (requiere `BGG_API_TOKEN`). |
 | GET/POST | `/api/players` | Listar / crear jugador. |
 | PUT/DELETE | `/api/players/:id` | Editar / borrar jugador. |
 | PUT | `/api/players/order` | Reordenar habituales `{ ids }`. |
