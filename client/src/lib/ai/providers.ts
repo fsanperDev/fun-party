@@ -5,7 +5,7 @@
 import { AI_PROVIDERS, type AiConfig } from './config';
 
 export class AiError extends Error {
-  kind: 'auth' | 'quota' | 'model' | 'busy' | 'network' | 'timeout' | 'other';
+  kind: 'auth' | 'quota' | 'model' | 'network' | 'timeout' | 'other';
   constructor(kind: AiError['kind'], message: string) {
     super(message);
     this.kind = kind;
@@ -148,36 +148,14 @@ export function translateError(status: number, data: unknown, cfg: AiConfig): Ai
     return new AiError('auth', `La clave de ${name} no es válida o no tiene permisos.`);
   if (status === 402 || /credit|billing|insufficient|quota/.test(low))
     return new AiError('quota', `Tu cuenta de ${name} no tiene saldo o ha superado su cuota.`);
-  // Servidor del proveedor saturado (503 / 529 «overloaded»): no es culpa de la clave.
-  if (status === 503 || status === 529 || /overloaded|high demand|unavailable/.test(low))
-    return new AiError(
-      'busy',
-      `Los servidores de ${name} están saturados ahora mismo con el modelo «${cfg.model}». Prueba en unos minutos o cambia a otro modelo en Ajustes › IA.`,
-    );
   if (status === 429) return new AiError('quota', `${name} ha limitado las peticiones (demasiadas o sin saldo). Prueba en un momento.`);
   if (status === 404 || /model.*(not found|does not exist|not supported|invalid)|unknown model/.test(low))
     return new AiError('model', `El modelo «${cfg.model}» no existe o tu cuenta no tiene acceso. Revisa el nombre del modelo.`);
   return new AiError('other', `${name} respondió con un error (${status})${msg ? `: ${msg}` : ''}.`);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Envía una petición al proveedor configurado y devuelve el texto de la respuesta.
- * Si el proveedor está saturado (503/529) se reintenta automáticamente (2 veces, con espera creciente).
- */
-export async function callAi(cfg: AiConfig, req: AiRequest, fetchImpl: Fetch = fetch, retryDelaysMs = [2000, 5000]): Promise<string> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await callOnce(cfg, req, fetchImpl);
-    } catch (e) {
-      if (!(e instanceof AiError) || e.kind !== 'busy' || attempt >= retryDelaysMs.length) throw e;
-      await sleep(retryDelaysMs[attempt]);
-    }
-  }
-}
-
-async function callOnce(cfg: AiConfig, req: AiRequest, fetchImpl: Fetch): Promise<string> {
+/** Envía una petición al proveedor configurado y devuelve el texto de la respuesta. */
+export async function callAi(cfg: AiConfig, req: AiRequest, fetchImpl: Fetch = fetch): Promise<string> {
   const p = prepare(cfg, req);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), req.timeoutMs ?? 60_000);
