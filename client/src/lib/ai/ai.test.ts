@@ -62,13 +62,31 @@ describe('errores traducidos', () => {
     ['openai', 429, { error: { message: 'You exceeded your current quota' } }, 'quota', 'saldo'],
     ['anthropic', 400, { error: { message: 'Your credit balance is too low' } }, 'quota', 'saldo'],
     ['openai', 404, { error: { message: 'The model `x` does not exist' } }, 'model', 'modelo'],
-    ['anthropic', 500, { error: { message: 'Overloaded' } }, 'other', 'Overloaded'],
+    ['anthropic', 500, { error: { message: 'Internal server error' } }, 'other', 'Internal server error'],
   ] as const)('%s %i → %s', async (provider, status, data, kind, text) => {
     const { f } = fakeFetch(status, data);
     const err = await callAi(cfg(provider), { prompt: 'p' }, f).catch((e) => e);
     expect(err).toBeInstanceOf(AiError);
     expect(err.kind).toBe(kind);
     expect(err.message).toContain(text);
+  });
+
+  it('servidor saturado: mensaje claro y reintento automático', async () => {
+    const calls: Call[] = [];
+    const busy = { error: { message: 'This model is currently experiencing high demand. Please try again later.' } };
+    const err = await callAi(cfg('gemini'), { prompt: 'p' }, fakeFetch(503, busy, calls).f, [1, 1]).catch((e) => e);
+    expect(err.kind).toBe('busy');
+    expect(err.message).toContain('saturados');
+    expect(calls).toHaveLength(3);
+  });
+
+  it('servidor saturado que se recupera al reintentar', async () => {
+    let n = 0;
+    const f = (async () =>
+      ++n < 2
+        ? new Response(JSON.stringify({ error: { message: 'Overloaded' } }), { status: 529 })
+        : new Response(JSON.stringify({ content: [{ type: 'text', text: 'OK' }] }), { status: 200 })) as unknown as typeof fetch;
+    expect(await callAi(cfg('anthropic'), { prompt: 'p' }, f, [1])).toBe('OK');
   });
 
   it('sin conexión', async () => {
