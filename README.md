@@ -128,6 +128,17 @@ Usa el reglamento oficial de la editorial: los archivos de «Files» de BoardGam
 
 Los reglamentos se guardan **solo en ese dispositivo** (IndexedDB) y nunca se suben al repositorio ni a la web: su texto pertenece a las editoriales. La copia de seguridad solo los incluye si marcas **Incluir reglamentos** al exportar.
 
+### «Cómo se juega» extraído del reglamento
+
+Con un reglamento guardado y tu clave de IA configurada, pulsa **Generar desde el reglamento** en la sección Reglamento de la ficha:
+
+1. El reglamento se envía **solo a tu proveedor de IA** (Claude, Gemini o ChatGPT): el PDF tal cual, las fotos de las páginas o, si el PDF pasa de 12 MB o de 100 páginas (o el proveedor no lo acepta), su texto página a página.
+2. La IA tiene prohibido completar o deducir: solo puede usar lo que dice el reglamento, traducido fielmente al español si está en otro idioma, y cada elemento lleva su **página** y una **cita literal** en el idioma original.
+3. La app lo valida: descarta lo que no trae página o cita, busca cada cita en el texto del PDF (corrige la página si aparece en otra) y marca **sin verificar** las que no encuentra. Con fotos o PDF escaneados no se puede comprobar y todo queda «sin verificar».
+4. En la **vista previa** aceptas, editas o descartas cada sección (Objetivo, Preparación, Cómo se juega, Puntuación). Las secciones que el reglamento no trata aparecen como «No aparece en el reglamento» y la ficha conserva lo que tenía.
+
+En la ficha y en **Partida › Normas**, cada paso muestra **pág. N** (abre el visor en esa página) y **Ver cita**. Si editas un paso a mano, pierde su referencia.
+
 ### BoardGameGeek (búsqueda por nombre e imágenes oficiales)
 
 Al escribir el nombre en **Juegos › Añadir › Manual** aparecen sugerencias de BoardGameGeek; al elegir una se rellenan editorial, nº de jugadores, categoría, nombres alternativos e imagen oficial. En **Imágenes** se puede importar la imagen pegando el enlace de BGG.
@@ -176,7 +187,7 @@ BASE_URL=http://localhost:8001 npm run e2e
 
 El recorrido da de alta jugadores y juega partidas de Skyjo, UNO, La Cuenta, Virus! y UNO Team. Usa la voz escrita y el Dashboard, y comprueba los resultados contra la API (38 comprobaciones). Las capturas se guardan en `e2e/screenshots/`.
 
-Para la versión de GitHub Pages hay tres recorridos más (`npm run build` con `VITE_STORAGE=local VITE_BASE=/fun-party/` y la carpeta servida en `/fun-party/`): `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado) y `e2e/rulebook.mjs` (reglamento: genera un PDF de prueba, lo sube, lo ve por páginas, lo descarga por enlace y lo exporta/importa). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
+Para la versión de GitHub Pages hay cuatro recorridos más (`npm run build` con `VITE_STORAGE=local VITE_BASE=/fun-party/` y la carpeta servida en `/fun-party/`): `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado) `e2e/rulebook.mjs` (reglamento: genera un PDF de prueba, lo sube, lo ve por páginas, lo descarga por enlace y lo exporta/importa) y `e2e/howto.mjs` («Cómo se juega» desde el reglamento, con la IA simulada). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
 
 ## API
 

@@ -79,6 +79,18 @@ export interface MatchView extends MatchDoc {
   chart: ChartPoint[];
 }
 
+/** Origen de un paso de las normas en el reglamento oficial (Parte 4). */
+export interface RuleRef {
+  section: 'objective' | 'setup' | 'rules' | 'scoring_notes';
+  /** Texto del paso al que se refiere (si el paso se edita, la referencia deja de aplicarse). */
+  text: string;
+  page: number;
+  /** Cita literal en el idioma original del reglamento. */
+  quote: string;
+  /** La cita se ha encontrado en el texto del PDF. */
+  verified: boolean;
+}
+
 export interface GameDoc {
   id: string;
   name: string;
@@ -116,6 +128,9 @@ export interface GameDoc {
   hidden: boolean;
   ai_status: 'pending' | 'ready' | 'error' | null;
   ai_error: string | null;
+  /** De dónde salen las normas. Las fichas antiguas no lo tienen (= manual). */
+  rules_source?: 'manual' | 'ai' | 'rulebook' | null;
+  rules_refs?: RuleRef[];
 }
 
 export interface PlayerDoc {

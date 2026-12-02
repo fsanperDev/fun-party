@@ -42,6 +42,8 @@ export function gamesRouter(svc: Service, repo: Repo) {
           }
           filled.ai_status = 'ready';
           filled.ai_error = null;
+          filled.rules_source = 'ai';
+          filled.rules_refs = [];
           repo.put('games', filled);
         } catch (e) {
           const current = repo.get<GameDoc>('games', g.id);

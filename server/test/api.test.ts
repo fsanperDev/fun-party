@@ -120,6 +120,27 @@ describe('API', () => {
     expect(r.body.hidden).toBe(true);
   });
 
+  it('guarda el origen de las normas y las referencias al reglamento (validadas)', async () => {
+    const before = await request(app).get('/api/games/skyjo');
+    expect(before.body.rules_refs).toBeUndefined(); // fichas antiguas: compatibles
+    const r = await request(app)
+      .put('/api/games/skyjo')
+      .send({
+        rules: ['Paso uno'],
+        rules_source: 'rulebook',
+        rules_refs: [
+          { section: 'rules', text: 'Paso uno', page: 3, quote: 'Step one literally', verified: true },
+          { section: 'rules', text: 'Sin página', quote: 'x' },
+          { section: 'otra', text: 'a', page: 1, quote: 'b' },
+          { section: 'setup', text: 'Sin cita', page: 1, quote: '' },
+        ],
+      });
+    expect(r.body.rules_source).toBe('rulebook');
+    expect(r.body.rules_refs).toEqual([{ section: 'rules', text: 'Paso uno', page: 3, quote: 'Step one literally', verified: true }]);
+    const bad = await request(app).put('/api/games/skyjo').send({ rules_source: 'inventado' });
+    expect(bad.body.rules_source).toBeNull();
+  });
+
   it('la IA sin clave responde 503 con un mensaje claro', async () => {
     delete process.env.ANTHROPIC_API_KEY;
     const r = await request(app).post('/api/games/ai').send({ name: 'Dobble' });

@@ -1,16 +1,22 @@
-import { BookOpen, Download, ExternalLink, FileText, Link2, Loader2, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Download, ExternalLink, FileText, Link2, Loader2, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useAiConfig } from '../hooks/useAi';
 import { useRefreshRulebooks, useRulebook } from '../hooks/useRulebook';
+import { providerLabel } from '../lib/ai';
+import { extractRulesFromRulebook, type Extraction } from '../lib/rulebooks/extract';
 import {
   deleteRulebook,
   fetchRulebookPdf,
+  getRulebookFiles,
   RulebookBlockedError,
   saveRulebook,
   type RulebookMeta,
 } from '../lib/rulebooks/store';
 import type { Game } from '../lib/types';
 import { alpha, shortDate } from '../lib/utils';
+import { RulebookExtractDialog } from './RulebookExtractDialog';
 import { RulebookViewer } from './RulebookViewer';
 import { useConfirm } from './ui/Confirm';
 
@@ -30,7 +36,33 @@ export function RulebookSection({ game }: { game: Game }) {
   const [busy, setBusy] = useState<null | 'upload' | 'url'>(null);
   const [url, setUrl] = useState(game.rules_url ?? '');
   const [blockedUrl, setBlockedUrl] = useState<string | null>(null);
-  const [viewer, setViewer] = useState(false);
+  const [viewerPage, setViewerPage] = useState<number | null>(null);
+  const ai = useAiConfig();
+  const [extracting, setExtracting] = useState(false);
+  const [extraction, setExtraction] = useState<Extraction | null>(null);
+
+  async function generate() {
+    if (!rulebook || !ai) return;
+    setExtracting(true);
+    try {
+      const files = await getRulebookFiles(game.id);
+      const x = await extractRulesFromRulebook(ai, game.name, rulebook, files);
+      const total = Object.values(x.sections).flat().length;
+      if (!total) {
+        toast.error(
+          x.discarded
+            ? 'La IA no indicó página y cita para nada de lo extraído, así que se ha descartado. Prueba de nuevo o con otro modelo.'
+            : 'La IA no encontró objetivo, preparación, normas ni puntuación en este reglamento.',
+        );
+        return;
+      }
+      setExtraction(x);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setExtracting(false);
+    }
+  }
 
   async function onFiles(list: FileList | null) {
     const files = Array.from(list ?? []);
@@ -113,7 +145,7 @@ export function RulebookSection({ game }: { game: Game }) {
           )}
           {rulebook.kind === 'images' && <p className="mt-2 text-xs text-zinc-500">Fotos de las páginas: la IA las leerá como imágenes.</p>}
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <button onClick={() => setViewer(true)} className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-sm font-semibold hover:bg-surface-3">
+            <button onClick={() => setViewerPage(1)} className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-sm font-semibold hover:bg-surface-3">
               <BookOpen className="size-4" /> Ver
             </button>
             <button
@@ -132,7 +164,31 @@ export function RulebookSection({ game }: { game: Game }) {
               Enlace original <ExternalLink className="size-3" />
             </a>
           )}
-          <RulebookViewer meta={rulebook} open={viewer} onClose={() => setViewer(false)} />
+          {ai ? (
+            <button
+              onClick={generate}
+              disabled={extracting}
+              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-70"
+            >
+              {extracting ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {extracting ? 'Leyendo el reglamento… (puede tardar 1–2 min)' : 'Generar desde el reglamento'}
+            </button>
+          ) : (
+            <p className="mt-3 rounded-xl bg-surface p-2.5 text-xs text-zinc-400">
+              Para generar «Cómo se juega» a partir del reglamento, configura tu clave en{' '}
+              <Link to="/ajustes?tab=ia" className="font-semibold text-violet-300 underline">
+                Ajustes › IA
+              </Link>
+              .
+            </p>
+          )}
+          {ai && (
+            <p className="mt-1.5 text-[11px] text-zinc-500">
+              Se envía el reglamento solo a {providerLabel(ai)}. Extrae únicamente lo que dice el reglamento, con la página y la cita de cada paso.
+            </p>
+          )}
+          <RulebookViewer meta={rulebook} open={viewerPage !== null} page={viewerPage ?? 1} onClose={() => setViewerPage(null)} />
+          <RulebookExtractDialog game={game} extraction={extraction} onClose={() => setExtraction(null)} onPage={setViewerPage} />
         </div>
       ) : (
         <div className="card space-y-3 p-3.5">

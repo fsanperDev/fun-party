@@ -1,11 +1,30 @@
 /** Lógica pura de fichas de juego (compartida por el servidor y el modo local del navegador). */
-import type { GameDoc } from '../engine/types.js';
+import type { GameDoc, RuleRef } from '../engine/types.js';
 import { int, str, strList } from './validate.js';
 
 const MODES = ['points', 'countdown'] as const;
 const WINS = ['high', 'low'] as const;
 const ENDS = ['target', 'rounds', 'manual', 'zero'] as const;
 const ENTRIES = ['round', 'free'] as const;
+
+const REF_SECTIONS = ['objective', 'setup', 'rules', 'scoring_notes'] as const;
+
+/** Valida las referencias al reglamento (página + cita) de cada paso. */
+export function ruleRefs(v: unknown): RuleRef[] {
+  if (!Array.isArray(v)) return [];
+  const out: RuleRef[] = [];
+  for (const r of v.slice(0, 200)) {
+    if (!r || typeof r !== 'object') continue;
+    const o = r as Record<string, unknown>;
+    const section = REF_SECTIONS.find((s) => s === o.section);
+    const text = str(o.text, 1000);
+    const quote = str(o.quote, 1000);
+    const page = int(o.page);
+    if (!section || !text || !quote || page === null || page < 1) continue;
+    out.push({ section, text, page, quote, verified: Boolean(o.verified) });
+  }
+  return out;
+}
 
 const pickEnum = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
@@ -52,6 +71,8 @@ export function applyGameFields(base: GameDoc, body: Record<string, unknown>): G
   if (has('bgg_id')) g.bgg_id = int(body.bgg_id);
   if (has('ai_status')) g.ai_status = (['pending', 'ready', 'error'] as const).find((s) => s === body.ai_status) ?? null;
   if (has('ai_error')) g.ai_error = str(body.ai_error, 500) || null;
+  if (has('rules_source')) g.rules_source = (['manual', 'ai', 'rulebook'] as const).find((s) => s === body.rules_source) ?? null;
+  if (has('rules_refs')) g.rules_refs = ruleRefs(body.rules_refs);
   // El presupuesto siempre termina al llegar a 0.
   if (g.mode === 'countdown') g.end_type = 'zero';
   else if (g.end_type === 'zero') g.end_type = 'target';
