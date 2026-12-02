@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Eye, EyeOff, ImageIcon, Loader2, Play, SlidersHorizontal, Star, Users, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Eye, EyeOff, ImageIcon, Loader2, Play, RotateCcw, SlidersHorizontal, Star, Users, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +8,8 @@ import { GameFormDialog } from '../components/GameFormDialog';
 import { GameIcon } from '../components/GameIcon';
 import { ImagesDialog } from '../components/ImagesDialog';
 import { keys, useGame, useInvalidate } from '../hooks/queries';
-import { api } from '../lib/api';
+import { useAiAvailability, useAiRunning, useDeviceAiGeneration } from '../hooks/useAi';
+import { api, LOCAL_MODE } from '../lib/api';
 import type { Game } from '../lib/types';
 import { alpha, gameRule } from '../lib/utils';
 
@@ -87,6 +88,10 @@ export default function GameDetail() {
   const [managing, setManaging] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
   const invalidate = useInvalidate();
+  const ai = useAiAvailability();
+  const deviceAi = useDeviceAiGeneration();
+  const [retrying, setRetrying] = useState(false);
+  const generating = useAiRunning(id);
   const navigate = useNavigate();
 
   if (isLoading)
@@ -132,6 +137,23 @@ export default function GameDetail() {
           </p>
         )}
         {game.ai_status === 'error' && <p className="mt-4 text-sm text-rose-300">La IA no pudo preparar la ficha: {game.ai_error}</p>}
+        {/* Con la clave del dispositivo la generación corre en el navegador: si se cerró la app o falló, se puede reintentar. */}
+        {(game.ai_status === 'error' || game.ai_status === 'pending') && !ai.server && ai.device && !generating && (
+          <button
+            disabled={retrying}
+            onClick={async () => {
+              setRetrying(true);
+              try {
+                await deviceAi.fill(game);
+              } finally {
+                setRetrying(false);
+              }
+            }}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 px-2.5 py-1 text-xs text-violet-200 disabled:opacity-50"
+          >
+            <RotateCcw className="size-3.5" /> {game.ai_status === 'pending' ? '¿Se ha quedado parado? Reintentar' : 'Reintentar con IA'}
+          </button>
+        )}
         {game.description && <p className="mt-4 text-[15px] leading-relaxed text-zinc-300">{game.description}</p>}
       </div>
 
@@ -187,7 +209,7 @@ export default function GameDetail() {
             </div>
           ) : (
             <button onClick={() => setManaging(true)} className="w-full rounded-2xl border border-dashed border-line-strong py-6 text-sm text-zinc-500">
-              Sin imágenes todavía. Añade una foto o impórtalas de BoardGameGeek.
+              {LOCAL_MODE ? 'Sin imágenes todavía. Añade una foto o un enlace de imagen.' : 'Sin imágenes todavía. Añade una foto o impórtalas de BoardGameGeek.'}
             </button>
           )}
         </section>

@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { Eye, EyeOff, Loader2, Pencil, Plus, Search, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { keys, useGames, useInvalidate } from '../hooks/queries';
-import { api, LOCAL_MODE } from '../lib/api';
+import { useAiAvailability, useDeviceAiGeneration } from '../hooks/useAi';
+import { api } from '../lib/api';
 import type { Game } from '../lib/types';
 import { cn, gameRule, norm } from '../lib/utils';
 import { GameFormDialog } from './GameFormDialog';
@@ -38,15 +38,17 @@ function AddGameDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const [name, setName] = useState('');
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { data: integrations } = useQuery({ queryKey: ['integrations'], queryFn: api.games.integrations });
+  const ai = useAiAvailability();
+  const deviceAi = useDeviceAiGeneration();
   const invalidate = useInvalidate();
   const navigate = useNavigate();
 
   async function withAi() {
-    if (!name.trim()) return;
+    if (!name.trim() || !ai.available) return;
     setBusy(true);
     try {
-      const g = await api.games.createWithAi(name.trim());
+      // El servidor tiene prioridad; si no tiene IA, se usa la clave de este dispositivo.
+      const g = ai.server ? await api.games.createWithAi(name.trim()) : await deviceAi.create(name.trim());
       await invalidate(keys.games);
       toast.success('Preparando la ficha con IA…');
       onClose();
@@ -81,15 +83,20 @@ function AddGameDialog({ open, onClose }: { open: boolean; onClose: () => void }
             onChange={(e) => setName(e.target.value)}
             autoFocus
           />
-          <Button type="submit" size="md" className="h-11 w-full" disabled={!name.trim() || busy || integrations?.ai === false}>
+          <Button type="submit" size="md" className="h-11 w-full" disabled={!name.trim() || busy || !ai.available}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Crear ficha con IA
           </Button>
-          {integrations?.ai === false && (
+          {!ai.available && (
             <p className="text-xs text-zinc-500">
-              {LOCAL_MODE
-                ? 'La creación con IA necesita el servidor; en la versión web estática rellena la ficha tú.'
-                : 'La IA no está configurada en este servidor (ANTHROPIC_API_KEY). Puedes rellenarlo tú.'}
+              Para crear fichas con IA, añade tu clave de Claude, Gemini o ChatGPT en{' '}
+              <Link to="/ajustes?tab=ia" onClick={onClose} className="font-semibold text-violet-300 underline">
+                Ajustes › IA
+              </Link>
+              . También puedes rellenarla tú.
             </p>
+          )}
+          {ai.source === 'device' && ai.device && (
+            <p className="text-xs text-zinc-500">Se usará tu clave de {ai.device.provider === 'anthropic' ? 'Claude' : ai.device.provider === 'gemini' ? 'Gemini' : 'ChatGPT'} guardada en este dispositivo.</p>
           )}
           <Button variant="outline" className="w-full" onClick={() => setManual(true)}>
             <Pencil className="size-4" /> Prefiero rellenarlo yo

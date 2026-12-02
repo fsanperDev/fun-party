@@ -42,6 +42,8 @@ fun-party/
 │  └─ src/{pages,components,hooks,lib}
 ├─ e2e/run.mjs             Recorrido completo en navegador (Playwright)
 ├─ e2e/pages.mjs           Prueba de la versión GitHub Pages (modo local)
+├─ e2e/ai.mjs              Prueba de la IA con clave propia (proveedores simulados)
+├─ scripts/check-secrets.mjs  Falla si alguna clave acaba en la web compilada
 ├─ .github/workflows/      CI (tests) y publicación en GitHub Pages
 └─ docs/AUDITORIA.md       Inventario de la app original y decisiones de reconstrucción
 ```
@@ -97,9 +99,19 @@ Hay una versión **100 % estática** que se publica sola en GitHub Pages. Ejecut
 
 Diferencias con la versión con servidor:
 - Los datos viven en cada dispositivo. Para pasarlos de uno a otro usa **Ajustes › Partidas › Copia de seguridad** (Exportar / Importar JSON).
-- «Crear ficha con IA» e «Importar desde BoardGameGeek» no están disponibles, porque necesitan claves en un servidor. El resto funciona igual, incluida la voz (Pages sirve con HTTPS).
+- «Importar desde BoardGameGeek» no está disponible, porque necesita un token en un servidor. La IA funciona con tu propia clave (ver más abajo). El resto funciona igual, incluida la voz (Pages sirve con HTTPS).
 
 Para compilarla en local: `VITE_STORAGE=local VITE_BASE=/fun-party/ npm run build -w client`.
+
+### IA con tu propia clave (Claude, Gemini o ChatGPT)
+
+«Crear ficha con IA» y «Completar con IA» funcionan también en GitHub Pages con **tu propia clave**:
+
+1. Consigue una clave de [Claude](https://console.anthropic.com/settings/keys), [Gemini](https://aistudio.google.com/apikey) o [ChatGPT](https://platform.openai.com/api-keys) y pon un **límite de gasto** en la consola del proveedor.
+2. En la app, abre **Ajustes › IA**, elige el proveedor, pega la clave, pulsa **Probar clave** y luego **Guardar**. El modelo sugerido se puede cambiar.
+3. En **Juegos › Añadir**, escribe el nombre y pulsa **Crear ficha con IA**. En el formulario manual, **Completar con IA** rellena solo los campos vacíos y no cambia lo que ya hayas escrito.
+
+La clave se guarda **solo en ese dispositivo** (en el navegador). No se sube al repositorio ni a la web y no se incluye en la copia de seguridad, así que en cada dispositivo hay que introducirla una vez. Si el servidor tiene `ANTHROPIC_API_KEY`, se usa primero la del servidor.
 
 ### Usarlo desde el móvil
 

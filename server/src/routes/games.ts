@@ -52,6 +52,17 @@ export function gamesRouter(svc: Service, repo: Repo) {
     }),
   );
 
+  /** «Completar con IA»: devuelve la ficha propuesta sin guardarla. */
+  r.post(
+    '/ai/sheet',
+    h(async (req) => {
+      const name = str(req.body?.name, 80);
+      if (!name) throw new HttpError(400, 'Escribe el nombre del juego');
+      if (!integrations.aiEnabled()) throw new HttpError(503, 'La IA no está configurada en este servidor (falta ANTHROPIC_API_KEY).');
+      return generateGameSheet(name, str(req.body?.context, 4000) || undefined);
+    }),
+  );
+
   r.put('/:id', h((req) => svc.games.update(req.params.id, req.body)));
   /** "Restablecer valores oficiales" (solo juegos del catálogo). */
   r.post('/:id/reset', h((req) => svc.games.reset(req.params.id)));

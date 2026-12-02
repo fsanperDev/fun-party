@@ -44,7 +44,9 @@ export async function createLocalApi(): Promise<Api & { backup: Backup }> {
       get: (id) => run<Game>(() => svc.games.get(id)),
       integrations: () => Promise.resolve({ ai: false, bgg: false }),
       create: (body) => run<Game>(() => svc.games.create(body as Record<string, unknown>)),
-      createWithAi: () => Promise.reject(unavailable('La creación con IA')),
+      // En la versión estática la IA usa la clave del dispositivo (ver hooks/useAi.ts).
+      createWithAi: () => Promise.reject(unavailable('La IA del servidor')),
+      aiSheet: () => Promise.reject(unavailable('La IA del servidor')),
       update: (id, body) => run<Game>(() => svc.games.update(id, body as Record<string, unknown>)),
       reset: (id) => run<Game>(() => svc.games.reset(id)),
       importBgg: () => Promise.reject(unavailable('Importar desde BoardGameGeek')),

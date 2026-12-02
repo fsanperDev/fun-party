@@ -28,6 +28,8 @@ const remoteApi = {
     integrations: () => req<{ ai: boolean; bgg: boolean }>('GET', '/games/integrations'),
     create: (body: Partial<Game>) => req<Game>('POST', '/games', body),
     createWithAi: (name: string) => req<Game>('POST', '/games/ai', { name }),
+    /** Ficha propuesta por la IA del servidor, sin guardarla («Completar con IA»). */
+    aiSheet: (name: string, context?: string) => req<Partial<Game>>('POST', '/games/ai/sheet', { name, context }),
     update: (id: string, body: Partial<Game>) => req<Game>('PUT', `/games/${id}`, body),
     reset: (id: string) => req<Game>('POST', `/games/${id}/reset`),
     importBgg: (id: string, url: string) => req<Game>('POST', `/games/${id}/bgg`, { url }),

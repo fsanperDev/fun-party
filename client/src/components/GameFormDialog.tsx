@@ -1,8 +1,10 @@
-import { Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Loader2, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { keys, useInvalidate } from '../hooks/queries';
+import { gameContext, useAiAvailability } from '../hooks/useAi';
+import { generateGameSheet } from '../lib/ai';
 import { api } from '../lib/api';
 import { GAME_EMOJIS, PLAYER_COLORS } from '../lib/constants';
 import type { EndType, EntryMode, Game, ScoreMode, WinCondition } from '../lib/types';
@@ -119,15 +121,66 @@ export function GameFormDialog({
 }) {
   const [f, setF] = useState<FormState>(() => toForm(game, initialName));
   const [saving, setSaving] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  // Campos que el usuario ha tocado en este formulario: la IA nunca los sobrescribe.
+  const [touched, setTouched] = useState<Set<keyof FormState>>(new Set());
+  const ai = useAiAvailability();
+  const latest = useRef(f);
+  latest.current = f;
+  const touchedRef = useRef(touched);
+  touchedRef.current = touched;
   const invalidate = useInvalidate();
   const navigate = useNavigate();
   const confirm = useConfirm();
 
   useEffect(() => {
-    if (open) setF(toForm(game, initialName));
+    if (open) {
+      setF(toForm(game, initialName));
+      setTouched(new Set());
+    }
   }, [open, game, initialName]);
 
-  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
+    setF((s) => ({ ...s, [k]: v }));
+    setTouched((t) => new Set(t).add(k));
+  };
+
+  /** "Completar con IA": rellena solo lo vacío y no pisa nada de lo escrito. */
+  async function completeWithAi() {
+    if (!f.name.trim()) return toast.error('Escribe primero el nombre del juego');
+    setAiBusy(true);
+    try {
+      const current = toPayload(f);
+      const context = gameContext({ ...current, category: game?.category });
+      const sheet = ai.server ? await api.games.aiSheet(f.name.trim(), context) : await generateGameSheet(ai.device!, f.name.trim(), context);
+      const proposed = toForm({ ...sheet, name: f.name } as Partial<Game>);
+      const textFields: (keyof FormState)[] = ['description', 'objective', 'setup', 'rules', 'scoring_notes', 'aliases', 'manufacturer'];
+      // La configuración del marcador solo se propone en juegos nuevos y si no la has tocado.
+      const configFields: (keyof FormState)[] = game
+        ? []
+        : ['emoji', 'entry_label', 'mode', 'win_condition', 'end_type', 'target_score', 'rounds_count', 'start_score_default', 'entry_mode', 'min_players', 'max_players', 'alert_margin', 'default_entry', 'teams'];
+      // Se fusiona sobre el estado más reciente (por si se escribió mientras respondía la IA).
+      const base = latest.current;
+      const next = { ...base };
+      let filled = 0;
+      for (const k of textFields)
+        if (!String(base[k] ?? '').trim() && String(proposed[k] ?? '').trim()) {
+          (next as Record<string, unknown>)[k] = proposed[k];
+          filled++;
+        }
+      for (const k of configFields)
+        if (!touchedRef.current.has(k) && base[k] !== proposed[k]) {
+          (next as Record<string, unknown>)[k] = proposed[k];
+          filled++;
+        }
+      setF(next);
+      toast.success(filled ? 'Ficha completada con IA. Revísala antes de guardar.' : 'No había campos vacíos que completar');
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   async function save() {
     if (!f.name.trim()) return toast.error('El nombre es obligatorio');
@@ -377,6 +430,11 @@ export function GameFormDialog({
           <input className="field" value={f.aliases} onChange={(e) => set('aliases', e.target.value)} />
         </div>
 
+        {ai.available && (
+          <Button variant="secondary" className="w-full" onClick={completeWithAi} disabled={aiBusy || !f.name.trim()}>
+            {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Completar con IA
+          </Button>
+        )}
         <Button className="w-full" size="lg" onClick={save} disabled={saving}>
           {game ? 'Guardar parámetros' : 'Crear juego'}
         </Button>

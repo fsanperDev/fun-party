@@ -1,9 +1,9 @@
 import { ChevronDown, ChevronUp, Download, Mic, Pencil, Plus, Star, Trash2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AiSettings } from '../components/AiSettings';
 import { PageHeader } from '../components/AppShell';
 import { GamesManager } from '../components/GamesManager';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -18,7 +18,7 @@ import { getBackup } from '../lib/local/backup';
 import type { Player } from '../lib/types';
 import { joinNames, shortDate } from '../lib/utils';
 
-type Tab = 'jugadores' | 'juegos' | 'voz' | 'partidas';
+type Tab = 'jugadores' | 'juegos' | 'ia' | 'voz' | 'partidas';
 
 function PlayersTab() {
   const { data: players = [] } = usePlayers();
@@ -222,7 +222,7 @@ function MatchesTab() {
 
 export default function Settings() {
   const [params, setParams] = useSearchParams();
-  const tab = (['jugadores', 'juegos', 'voz', 'partidas'].includes(params.get('tab') ?? '') ? params.get('tab') : 'jugadores') as Tab;
+  const tab = (['jugadores', 'juegos', 'ia', 'voz', 'partidas'].includes(params.get('tab') ?? '') ? params.get('tab') : 'jugadores') as Tab;
   return (
     <div>
       <PageHeader eyebrow="Configuración general" title="Ajustes" />
@@ -233,6 +233,7 @@ export default function Settings() {
         options={[
           { value: 'jugadores', label: 'Jugadores' },
           { value: 'juegos', label: 'Juegos' },
+          { value: 'ia', label: 'IA' },
           { value: 'voz', label: 'Voz' },
           { value: 'partidas', label: 'Partidas' },
         ]}
@@ -240,6 +241,7 @@ export default function Settings() {
       {tab === 'jugadores' && <PlayersTab />}
       {tab === 'juegos' && <GamesManager />}
       {tab === 'voz' && <VoiceTab />}
+      {tab === 'ia' && <AiSettings />}
       {tab === 'partidas' && <MatchesTab />}
     </div>
   );

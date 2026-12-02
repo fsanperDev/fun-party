@@ -18,3 +18,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Comprobar que no hay claves en la web
+        run: node scripts/check-secrets.mjs client/dist

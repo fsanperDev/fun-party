@@ -50,6 +50,8 @@ export function applyGameFields(base: GameDoc, body: Record<string, unknown>): G
   if (has('images')) g.images = strList(body.images, 60);
   if (has('image_url')) g.image_url = str(body.image_url, 3_000_000) || null;
   if (has('bgg_id')) g.bgg_id = int(body.bgg_id);
+  if (has('ai_status')) g.ai_status = (['pending', 'ready', 'error'] as const).find((s) => s === body.ai_status) ?? null;
+  if (has('ai_error')) g.ai_error = str(body.ai_error, 500) || null;
   // El presupuesto siempre termina al llegar a 0.
   if (g.mode === 'countdown') g.end_type = 'zero';
   else if (g.end_type === 'zero') g.end_type = 'target';

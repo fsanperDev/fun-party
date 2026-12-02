@@ -125,4 +125,20 @@ describe('API', () => {
     const r = await request(app).post('/api/games/ai').send({ name: 'Dobble' });
     expect(r.status).toBe(503);
   });
+
+  it('«Completar con IA» del servidor sin clave responde 503', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const r = await request(app).post('/api/games/ai/sheet').send({ name: 'Dobble' });
+    expect(r.status).toBe(503);
+  });
+
+  it('guarda el estado de la IA de una ficha (generación desde el navegador)', async () => {
+    const g = (await request(app).post('/api/games').send({ name: 'Dobble' })).body;
+    let r = await request(app).put(`/api/games/${g.id}`).send({ ai_status: 'pending' });
+    expect(r.body.ai_status).toBe('pending');
+    r = await request(app).put(`/api/games/${g.id}`).send({ ai_status: 'error', ai_error: 'Sin saldo' });
+    expect(r.body).toMatchObject({ ai_status: 'error', ai_error: 'Sin saldo' });
+    r = await request(app).put(`/api/games/${g.id}`).send({ ai_status: 'inventado' });
+    expect(r.body.ai_status).toBeNull();
+  });
 });
