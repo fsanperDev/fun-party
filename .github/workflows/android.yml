@@ -1,0 +1,106 @@
+name: App Android (TV)
+
+# Compila la app Android (móvil, tablet, Android TV, Google TV y Fire TV) y la publica en
+# Releases con un enlace fijo para descargarla desde la tele:
+#   https://github.com/<usuario>/<repositorio>/releases/download/app/fun-party.apk
+#
+# Firma: si el repositorio tiene los secretos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD, la app se firma siempre con la misma clave y se puede
+# actualizar sin desinstalar. Sin ellos, se firma con una clave temporal (ver docs/TV.md).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'server/src/**'
+      - 'scripts/build-android.mjs'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+
+      - run: npm ci
+      - name: Compilar la web para la app y copiarla al proyecto Android
+        run: npm run build:android
+      - name: Comprobar que no hay claves en la web
+        run: node scripts/check-secrets.mjs client/dist
+
+      - name: Preparar la firma (si hay secretos)
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > client/android/fun-party.keystore
+            {
+              echo "storeFile=fun-party.keystore"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            } > client/android/keystore.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Sin secretos de firma: la app se firma con una clave temporal. Para actualizar habrá que desinstalar la anterior (exporta antes una copia de seguridad). Ver docs/TV.md."
+          fi
+
+      - name: Compilar el APK
+        working-directory: client/android
+        run: ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=1.${{ github.run_number }}
+
+      - name: Preparar el archivo
+        run: |
+          cp client/android/app/build/outputs/apk/release/app-release.apk fun-party.apk
+          rm -f client/android/fun-party.keystore client/android/keystore.properties
+          ls -la fun-party.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fun-party-apk
+          path: fun-party.apk
+
+      - name: Publicar en Releases (enlace fijo «app»)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.sign.outputs.signed }}
+        run: |
+          NOTES="Fun Party para Android, Android TV, Google TV y Fire TV · versión 1.${{ github.run_number }} ($(date -u +%Y-%m-%d)).
+
+          Descarga directa (también desde la tele con la app Downloader):
+          https://github.com/${{ github.repository }}/releases/download/app/fun-party.apk
+
+          Instrucciones: docs/TV.md del repositorio."
+          if [ "$SIGNED" != "true" ]; then
+            NOTES="$NOTES
+
+          ⚠️ Firmada con una clave temporal: para actualizar, exporta una copia de seguridad, desinstala la anterior e instala esta."
+          fi
+          if gh release view app >/dev/null 2>&1; then
+            gh release edit app --title "App Android / TV" --notes "$NOTES"
+          else
+            gh release create app --title "App Android / TV" --notes "$NOTES" --latest
+          fi
+          gh release upload app fun-party.apk --clobber

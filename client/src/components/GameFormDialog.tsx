@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { keys, useInvalidate } from '../hooks/queries';
 import { gameContext, useAiAvailability } from '../hooks/useAi';
 import { generateGameSheet } from '../lib/ai';
+import { deleteRulebook } from '../lib/rulebooks/store';
 import { api } from '../lib/api';
 import { GAME_EMOJIS, PLAYER_COLORS } from '../lib/constants';
 import type { EndType, EntryMode, Game, ScoreMode, WinCondition } from '../lib/types';
@@ -215,6 +216,7 @@ export function GameFormDialog({
     const ok = await confirm({ title: `¿Eliminar ${game.name}?`, description: 'Las partidas ya jugadas se conservan.', confirmLabel: 'Eliminar', danger: true });
     if (!ok) return;
     await api.games.remove(game.id);
+    await deleteRulebook(game.id).catch(() => undefined);
     await invalidate(keys.games);
     onClose();
     navigate('/juegos');

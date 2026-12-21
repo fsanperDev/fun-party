@@ -14,6 +14,8 @@ export type VoiceCommand =
   | { type: 'who' }
   | { type: 'summary' }
   | { type: 'rules' }
+  /** Duda sobre las normas: abre «Preguntar» (question vacía = solo abrir el panel). */
+  | { type: 'ask'; question: string }
   | { type: 'create'; game: Game | null; gameText: string; count: number | null; favorites: boolean }
   | { type: 'score'; game: Game | null; playerText: string; value: number }
   | { type: 'unknown'; text: string };
@@ -71,7 +73,28 @@ export function findGame(text: string, games: Game[]): { game: Game; matched: st
   return best;
 }
 
+/**
+ * Preguntas: «pregunta: …», «una duda: …», «tengo una duda …» o directamente «¿se puede…?»,
+ * «¿qué pasa si…?», «¿puedo…?». Devuelve la pregunta con su texto original (acentos incluidos).
+ */
+export function parseQuestion(raw: string): string | null {
+  const t = raw
+    .trim()
+    .replace(/^(oye |hey )?fun ?party[,:\s]*/i, '')
+    .trim();
+  const intro = /^[¿¡\s]*(?:pregunta|tengo una pregunta|una pregunta|una duda|tengo una duda|duda)\b[\s,:.-]*/i;
+  if (intro.test(t)) {
+    const q = t.replace(intro, '').trim();
+    return q ? (/^[¿]/.test(q) ? q : `¿${q.replace(/[?¿]+$/, '')}?`) : '';
+  }
+  if (/^[¿\s]*(se puede|se pueden|puedo|puede|pueden|qu[eé] pasa si|qu[eé] ocurre si|c[oó]mo se|cu[aá]ndo se|cu[aá]nt[oa]s)\b/i.test(t))
+    return /^¿/.test(t) ? (t.endsWith('?') ? t : `${t}?`) : `¿${t.replace(/\?+$/, '')}?`;
+  return null;
+}
+
 export function parseCommand(raw: string, games: Game[]): VoiceCommand {
+  const question = parseQuestion(raw);
+  if (question !== null) return { type: 'ask', question };
   let t = norm(raw).replace(/^(oye |hey )?fun ?party\s*/, '').trim();
   if (!t) return { type: 'unknown', text: raw };
 

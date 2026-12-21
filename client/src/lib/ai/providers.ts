@@ -12,9 +12,19 @@ export class AiError extends Error {
   }
 }
 
+/** Archivo adjunto en base64 (sin el prefijo data:). */
+export type AiAttachment = { type: 'pdf'; name: string; data: string } | { type: 'image'; mime: string; data: string };
+
 export interface AiRequest {
   system?: string;
   prompt: string;
+  /** PDF o imágenes que acompañan al texto (se envían antes del texto). */
+  attachments?: AiAttachment[];
+  /**
+   * Marcar los adjuntos para la caché de prompt del proveedor (Anthropic), de modo que
+   * las preguntas siguientes sobre el mismo reglamento no lo vuelvan a procesar entero.
+   */
+  cacheAttachments?: boolean;
   /** Pedir al proveedor que devuelva JSON (cuando lo admite). */
   json?: boolean;
   maxTokens?: number;
@@ -32,6 +42,7 @@ interface Prepared {
 
 function prepare(cfg: AiConfig, req: AiRequest): Prepared {
   const maxTokens = req.maxTokens ?? 4000;
+  const files = req.attachments ?? [];
   switch (cfg.provider) {
     case 'anthropic':
       return {
@@ -46,7 +57,23 @@ function prepare(cfg: AiConfig, req: AiRequest): Prepared {
           model: cfg.model,
           max_tokens: maxTokens,
           ...(req.system ? { system: req.system } : {}),
-          messages: [{ role: 'user', content: req.prompt }],
+          messages: [
+            {
+              role: 'user',
+              content: files.length
+                ? [
+                    ...files.map((f, i) => ({
+                      ...(f.type === 'pdf'
+                        ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } }
+                        : { type: 'image', source: { type: 'base64', media_type: f.mime, data: f.data } }),
+                      // La caché se marca en el último adjunto: cubre todos los anteriores.
+                      ...(req.cacheAttachments && i === files.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}),
+                    })),
+                    { type: 'text', text: req.prompt },
+                  ]
+                : req.prompt,
+            },
+          ],
         },
         read: (d) =>
           ((d as { content?: { type: string; text?: string }[] }).content ?? [])
@@ -61,7 +88,22 @@ function prepare(cfg: AiConfig, req: AiRequest): Prepared {
         body: {
           model: cfg.model,
           max_completion_tokens: maxTokens,
-          messages: [...(req.system ? [{ role: 'system', content: req.system }] : []), { role: 'user', content: req.prompt }],
+          messages: [
+            ...(req.system ? [{ role: 'system', content: req.system }] : []),
+            {
+              role: 'user',
+              content: files.length
+                ? [
+                    ...files.map((f) =>
+                      f.type === 'pdf'
+                        ? { type: 'file', file: { filename: f.name, file_data: `data:application/pdf;base64,${f.data}` } }
+                        : { type: 'image_url', image_url: { url: `data:${f.mime};base64,${f.data}` } },
+                    ),
+                    { type: 'text', text: req.prompt },
+                  ]
+                : req.prompt,
+            },
+          ],
           ...(req.json ? { response_format: { type: 'json_object' } } : {}),
         },
         read: (d) => (d as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '',
@@ -72,7 +114,15 @@ function prepare(cfg: AiConfig, req: AiRequest): Prepared {
         headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.apiKey },
         body: {
           ...(req.system ? { systemInstruction: { parts: [{ text: req.system }] } } : {}),
-          contents: [{ role: 'user', parts: [{ text: req.prompt }] }],
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                ...files.map((f) => ({ inline_data: { mime_type: f.type === 'pdf' ? 'application/pdf' : f.mime, data: f.data } })),
+                { text: req.prompt },
+              ],
+            },
+          ],
           generationConfig: { maxOutputTokens: maxTokens, ...(req.json ? { responseMimeType: 'application/json' } : {}) },
         },
         read: (d) =>

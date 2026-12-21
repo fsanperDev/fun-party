@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
+  BookOpen,
   ExternalLink,
+  HelpCircle,
   Eye,
   EyeOff,
   ImageIcon,
@@ -23,13 +25,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AskPanel } from '../components/AskPanel';
 import { GameFormDialog } from '../components/GameFormDialog';
 import { GameIcon } from '../components/GameIcon';
 import { GameImageDialog } from '../components/GameImageDialog';
 import { ImagesDialog } from '../components/ImagesDialog';
+import { Quote, RefBadge } from '../components/RulebookExtractDialog';
+import { RulebookSection } from '../components/RulebookSection';
+import { RulebookViewer } from '../components/RulebookViewer';
+import { useRulebook } from '../hooks/useRulebook';
+import { findRef, type SectionKey } from '../lib/rulebooks/extract';
 import { keys, useGame, useInvalidate } from '../hooks/queries';
 import { useAiAvailability, useAiRunning, useDeviceAiGeneration } from '../hooks/useAi';
 import { useReadAloud } from '../hooks/useReadAloud';
+import { ASK_EVENT, type AskRequest } from '../lib/speech';
 import { api, LOCAL_MODE } from '../lib/api';
 import type { Game } from '../lib/types';
 import { canReadAloud, READ_RATES, readSegments } from '../lib/readAloud';
@@ -87,8 +96,24 @@ function ReadAloudBar({ reader, total, color }: { reader: ReturnType<typeof useR
   );
 }
 
+/** Página y cita de un paso, si viene del reglamento. */
+function StepRef({ game, section, text, onPage }: { game: Game; section: SectionKey; text: string; onPage?: (p: number) => void }) {
+  const ref = findRef(game.rules_refs, section, text);
+  if (!ref) return null;
+  return (
+    <span onClick={(e) => e.stopPropagation()}>
+      <RefBadge page={ref.page} verified={ref.verified} onPage={onPage} />
+      <Quote quote={ref.quote} />
+    </span>
+  );
+}
+
 /** Contenido de normas reutilizado en la ficha y en el panel "Normas" de la partida. */
 export function GameRules({ game }: { game: Game }) {
+  const { data: rulebook } = useRulebook(game.id);
+  const [page, setPage] = useState<number | null>(null);
+  const onPage = rulebook ? setPage : undefined;
+  const fromRulebook = game.rules_source === 'rulebook' && (game.rules_refs?.length ?? 0) > 0;
   const segments = useMemo(() => readSegments(game), [game]);
   const reader = useReadAloud(segments);
   const listRef = useRef<HTMLDivElement>(null);
@@ -115,6 +140,12 @@ export function GameRules({ game }: { game: Game }) {
   return (
     <div className="space-y-6" ref={listRef}>
       {canReadAloud() && segments.length > 0 && <ReadAloudBar reader={reader} total={segments.length} color={game.color} />}
+      {fromRulebook && (
+        <p className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs text-zinc-400">
+          <BookOpen className="size-4 shrink-0 text-violet-300" />
+          Extraído del reglamento oficial. Cada paso indica su página{rulebook ? ' (pulsa para verla)' : ''} y la cita original.
+        </p>
+      )}
       {game.objective && (
         <div
           {...seg('objective')}
@@ -124,7 +155,10 @@ export function GameRules({ game }: { game: Game }) {
           <p className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: game.color }}>
             Objetivo
           </p>
-          <p className="mt-1 text-[15px] text-zinc-100">{game.objective}</p>
+          <p className="mt-1 text-[15px] text-zinc-100">
+            {game.objective}
+            <StepRef game={game} section="objective" text={game.objective} onPage={onPage} />
+          </p>
         </div>
       )}
       {(
@@ -148,7 +182,10 @@ export function GameRules({ game }: { game: Game }) {
                       >
                         {i + 1}
                       </span>
-                      <span>{s}</span>
+                      <span>
+                        {s}
+                        <StepRef game={game} section={section} text={s} onPage={onPage} />
+                      </span>
                     </li>
                   );
                 })}
@@ -165,7 +202,10 @@ export function GameRules({ game }: { game: Game }) {
               return (
                 <li key={i} {...p} className={cn('-mx-2 flex gap-2 px-2 py-1 text-sm text-zinc-300', p.className)}>
                   <Star className="mt-0.5 size-4 shrink-0" style={{ color: game.color }} />
-                  <span>{s}</span>
+                  <span>
+                    {s}
+                    <StepRef game={game} section="scoring_notes" text={s} onPage={onPage} />
+                  </span>
                 </li>
               );
             })}
@@ -185,6 +225,7 @@ export function GameRules({ game }: { game: Game }) {
           <ExternalLink className="size-4" /> Reglamento oficial del fabricante
         </a>
       )}
+      {rulebook && <RulebookViewer meta={rulebook} open={page !== null} page={page ?? 1} onClose={() => setPage(null)} />}
     </div>
   );
 }
@@ -195,6 +236,16 @@ export default function GameDetail() {
   const [editing, setEditing] = useState(false);
   const [managing, setManaging] = useState(false);
   const [imageDialog, setImageDialog] = useState<{ edit: string | null } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [askReq, setAskReq] = useState<{ question: string; spoken: boolean; n: number } | null>(null);
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      setAskReq({ ...(e as CustomEvent<AskRequest>).detail, n: Date.now() });
+      setAsking(true);
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
+  }, []);
   const [viewer, setViewer] = useState<string | null>(null);
   const invalidate = useInvalidate();
   const ai = useAiAvailability();
@@ -284,6 +335,9 @@ export default function GameDetail() {
           >
             <Play className="size-4 fill-current" /> Jugar
           </Link>
+          <button aria-label="Preguntar" onClick={() => setAsking(true)} className="flex size-12 items-center justify-center rounded-2xl border border-line-strong bg-surface hover:bg-surface-2">
+            <HelpCircle className="size-4" />
+          </button>
           <button aria-label="Editar parámetros" onClick={() => setEditing(true)} className="flex size-12 items-center justify-center rounded-2xl border border-line-strong bg-surface hover:bg-surface-2">
             <SlidersHorizontal className="size-4" />
           </button>
@@ -332,6 +386,8 @@ export default function GameDetail() {
           )}
         </section>
 
+        <RulebookSection game={game} />
+
         <GameRules game={game} />
       </div>
 
@@ -345,6 +401,7 @@ export default function GameDetail() {
           setImageDialog({ edit: src });
         }}
       />
+      <AskPanel open={asking} onClose={() => setAsking(false)} game={game} scope={`game:${game.id}`} request={askReq} />
       <GameImageDialog game={game} open={imageDialog !== null} editSrc={imageDialog?.edit} onClose={() => setImageDialog(null)} />
       {createPortal(
         <AnimatePresence>

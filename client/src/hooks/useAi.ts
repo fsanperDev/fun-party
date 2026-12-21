@@ -83,7 +83,7 @@ export function useDeviceAiGeneration() {
       await refresh();
       try {
         const sheet = await generateGameSheet(cfg, game.name, gameContext(game));
-        await api.games.update(game.id, { ...sheet, name: sheet.name || game.name, ai_status: 'ready', ai_error: null });
+        await api.games.update(game.id, { ...sheet, name: sheet.name || game.name, ai_status: 'ready', ai_error: null, rules_source: 'ai', rules_refs: [] });
         toast.success(`Ficha de ${sheet.name || game.name} lista`);
       } catch (e) {
         await api.games.update(game.id, { ai_status: 'error', ai_error: (e as Error).message });

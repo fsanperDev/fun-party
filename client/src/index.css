@@ -79,3 +79,14 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Mando de la tele / flechas del teclado: foco grande y bien visible. */
+html.kbd-nav :focus {
+  outline: 3px solid #c4b5fd;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px rgb(124 58 237 / 0.35);
+}
+html.kbd-nav :focus:not(input, textarea, select) {
+  transform: scale(1.03);
+  transition: transform 0.12s ease;
+}

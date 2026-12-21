@@ -30,6 +30,8 @@ export default defineConfig({
     // PWA: instalable y usable sin conexión. El service worker precarga la app entera;
     // las actualizaciones se avisan con un mensaje («Actualizar») en lugar de aplicarse a mitad de partida.
     VitePWA({
+      // En la app Android (Capacitor) no hace falta service worker.
+      disable: process.env.VITE_PLATFORM === 'android',
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
@@ -85,6 +87,8 @@ export default defineConfig({
       },
     }),
   ],
+  // pdf.js: su worker se compila como módulo ES.
+  worker: { format: 'es' },
   build: {
     target: 'es2022',
     rollupOptions: {

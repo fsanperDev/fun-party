@@ -113,6 +113,45 @@ Para compilarla en local: `VITE_STORAGE=local VITE_BASE=/fun-party/ npm run buil
 
 La clave se guarda **solo en ese dispositivo** (en el navegador). No se sube al repositorio ni a la web y no se incluye en la copia de seguridad, así que en cada dispositivo hay que introducirla una vez. Si el servidor tiene `ANTHROPIC_API_KEY`, se usa primero la del servidor.
 
+### Reglamento oficial de cada juego
+
+En la ficha de cada juego, la sección **Reglamento** guarda el reglamento oficial de la editorial para consultarlo durante la partida (**Partida › Normas › Ver reglamento oficial**):
+
+- **Subir PDF o fotos**: un PDF (hasta 30 MB) o fotos de las páginas (hasta 60). Del PDF se extrae el texto página a página; si es un escaneo sin texto, la app lo avisa.
+- **Usar enlace**: descarga el PDF desde el enlace oficial (se rellena con «Reglas oficiales» de la ficha). Muchas webs de editoriales no permiten la descarga desde otra web; en ese caso la app ofrece abrir el enlace para descargarlo y subirlo a mano.
+- **Ver**, **Reemplazar** y **Eliminar**. El visor pasa páginas con botones, con las flechas del teclado o escribiendo el número.
+
+Usa el reglamento oficial de la editorial: los archivos de «Files» de BoardGameGeek suelen ser traducciones o resúmenes no oficiales.
+
+Los reglamentos se guardan **solo en ese dispositivo** (IndexedDB) y nunca se suben al repositorio ni a la web: su texto pertenece a las editoriales. La copia de seguridad solo los incluye si marcas **Incluir reglamentos** al exportar.
+
+### «Cómo se juega» extraído del reglamento
+
+Con un reglamento guardado y tu clave de IA configurada, pulsa **Generar desde el reglamento** en la sección Reglamento de la ficha:
+
+1. El reglamento se envía **solo a tu proveedor de IA** (Claude, Gemini o ChatGPT): el PDF tal cual, las fotos de las páginas o, si el PDF pasa de 12 MB o de 100 páginas (o el proveedor no lo acepta), su texto página a página.
+2. La IA tiene prohibido completar o deducir: solo puede usar lo que dice el reglamento, traducido fielmente al español si está en otro idioma, y cada elemento lleva su **página** y una **cita literal** en el idioma original.
+3. La app lo valida: descarta lo que no trae página o cita, busca cada cita en el texto del PDF (corrige la página si aparece en otra) y marca **sin verificar** las que no encuentra. Con fotos o PDF escaneados no se puede comprobar y todo queda «sin verificar».
+4. En la **vista previa** aceptas, editas o descartas cada sección (Objetivo, Preparación, Cómo se juega, Puntuación). Las secciones que el reglamento no trata aparecen como «No aparece en el reglamento» y la ficha conserva lo que tenía.
+
+En la ficha y en **Partida › Normas**, cada paso muestra **pág. N** (abre el visor en esa página) y **Ver cita**. Si editas un paso a mano, pierde su referencia.
+
+### Preguntar dudas durante la partida
+
+En la partida (botón **?** de la cabecera) y en la ficha de cada juego, **Preguntar** abre un chat para resolver dudas de las normas, por escrito o con el micrófono. Por voz, desde cualquier pantalla, vale empezar con «pregunta…», «una duda…» o directamente «¿se puede…?»: se abre la partida en curso, se pregunta y la respuesta se lee en voz alta.
+
+- Responde la IA de **tu clave** (Ajustes › IA) usando **solo el reglamento guardado**: de 2 a 4 frases, con la **página** (abre el visor) y la **frase original**, que se comprueba en el PDF (si no aparece, queda «sin verificar»).
+- Si el reglamento no lo dice: **«El reglamento no lo aclara»** y, como mucho, la sección más relacionada. Nunca una regla inventada.
+- Se envía también el estado de la partida (ronda, turno, puntuaciones) para entender preguntas como «¿cuánto le falta a Ana?».
+- **Sin reglamento** guardado, ofrece subirlo y responde con las normas de la ficha indicando «según la ficha del juego, no el reglamento oficial».
+- El historial se guarda **en el dispositivo** con cada partida (y con cada juego, si preguntas desde su ficha).
+
+### Fun Party en la tele (app Android)
+
+Hay una **app Android** para **Android TV, Google TV, Fire TV**, móviles y tablets, que se maneja con el mando (flechas, OK y Atrás) y lee las normas y respuestas con la voz del sistema. El workflow **App Android (TV)** la compila y la publica en Releases con un enlace fijo (`…/releases/download/app/fun-party.apk`) para instalarla con la app *Downloader*. En **Ajustes › Fun Party en la tele** están los pasos. Guía completa, firma para actualizar sin desinstalar y compilación en local: [docs/TV.md](docs/TV.md).
+
+Las teles Samsung y LG pueden usar la web en su navegador: también se maneja con las flechas del mando.
+
 ### Instalarla como app (PWA)
 
 Fun Party es una PWA: se instala en el móvil o el ordenador y se abre a pantalla completa, con su icono, como una app más.
@@ -145,6 +184,8 @@ Copia `.env.example` a `.env` o define las variables en tu sistema. Todas son op
 | `VITE_API_URL` | (mismo origen) | Solo si sirves el frontend en otro dominio que la API. |
 | `VITE_STORAGE` | — | `local` = versión sin servidor (GitHub Pages, datos en el navegador). |
 | `VITE_BASE` | `/` | Ruta base de la web (en Pages, `/<repositorio>/`; el workflow la pone sola). |
+| `VITE_PLATFORM` | — | `android` = web para la app Android/TV (sin service worker). La pone `npm run build:android`. |
+| `VITE_GITHUB_REPO` | — | `usuario/repositorio`, para mostrar el enlace de descarga de la app de la tele en Ajustes (lo pone el workflow de Pages). |
 
 El repositorio no incluye ninguna clave ni credencial.
 
@@ -165,7 +206,7 @@ BASE_URL=http://localhost:8001 npm run e2e
 
 El recorrido da de alta jugadores y juega partidas de Skyjo, UNO, La Cuenta, Virus! y UNO Team. Usa la voz escrita y el Dashboard, y comprueba los resultados contra la API (38 comprobaciones). Las capturas se guardan en `e2e/screenshots/`.
 
-Para la versión de GitHub Pages (compilada con `VITE_STORAGE=local VITE_BASE=/fun-party/` y servida en `/fun-party/`) hay más recorridos: `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado), `e2e/features.mjs` (escuchar normas, editar imagen y Ajustes › IA) y `e2e/pwa.mjs` (manifiesto, iconos, service worker, uso sin conexión, aviso de actualización e instalación). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
+Para la versión de GitHub Pages (compilada con `VITE_STORAGE=local VITE_BASE=/fun-party/` y servida en `/fun-party/`) hay más recorridos: `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado), `e2e/features.mjs` (escuchar normas, editar imagen y Ajustes › IA), `e2e/rulebook.mjs` (reglamento: subir, ver, enlace y copia), `e2e/howto.mjs` («Cómo se juega» desde el reglamento), `e2e/ask.mjs` (preguntar dudas, también por voz), `e2e/tv.mjs` (manejo con el mando y versión de la app Android) y `e2e/pwa.mjs` (manifiesto, iconos, service worker, uso sin conexión, aviso de actualización e instalación). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
 
 ## API
 

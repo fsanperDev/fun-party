@@ -1,7 +1,8 @@
-import { AlertTriangle, ArrowLeft, BookOpen, Flag, ListOrdered, Loader2, MoreHorizontal, Pencil, RotateCcw, Trash2, Trophy } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BookOpen, Flag, HelpCircle, ListOrdered, Loader2, MoreHorizontal, Pencil, RotateCcw, Trash2, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AskPanel } from '../components/AskPanel';
 import { GameIcon } from '../components/GameIcon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoundDialog } from '../components/RoundDialog';
@@ -13,10 +14,30 @@ import { Sheet } from '../components/ui/Dialog';
 import { Tabs } from '../components/ui/Segmented';
 import { keys, useGames, useInvalidate, useMatch, useMatchMutation } from '../hooks/queries';
 import { api } from '../lib/api';
-import { VOICE_EVENT } from '../lib/speech';
+import { ASK_EVENT, VOICE_EVENT, type AskRequest } from '../lib/speech';
 import type { Match, Round } from '../lib/types';
 import { alpha, cn, fmt, joinNames, matchRule } from '../lib/utils';
 import { GameRules } from './GameDetail';
+import { RulebookViewer } from '../components/RulebookViewer';
+import { useRulebook } from '../hooks/useRulebook';
+
+/** En «Normas» de la partida: acceso al reglamento oficial guardado en el dispositivo. */
+function RulebookLink({ gameId }: { gameId: string }) {
+  const { data: rulebook } = useRulebook(gameId);
+  const [open, setOpen] = useState(false);
+  if (!rulebook) return null;
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="mb-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-sm font-semibold hover:bg-surface-2"
+      >
+        <BookOpen className="size-4" /> Ver reglamento oficial ({rulebook.pages} págs.)
+      </button>
+      <RulebookViewer meta={rulebook} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
 
 function summaryLine(m: Match, total: number): string {
   const s = m.settings;
@@ -39,7 +60,8 @@ export default function MatchPage() {
 
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<'table' | 'chart'>('table');
-  const [panel, setPanel] = useState<'summary' | 'rules' | 'options' | null>(null);
+  const [panel, setPanel] = useState<'summary' | 'rules' | 'options' | 'ask' | null>(null);
+  const [askReq, setAskReq] = useState<{ question: string; spoken: boolean; n: number } | null>(null);
   const [roundEdit, setRoundEdit] = useState<{ round: Round | null; number: number; edit: boolean } | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const prevStatus = useRef<string | null>(null);
@@ -84,12 +106,26 @@ export default function MatchPage() {
     const v = params.get('ver');
     if (v === 'resumen') setPanel('summary');
     if (v === 'normas') setPanel('rules');
-    if (v) setParams({}, { replace: true });
+    const q = params.get('preguntar');
+    if (q !== null) {
+      setAskReq({ question: q, spoken: params.get('voz') === '1', n: Date.now() });
+      setPanel('ask');
+    }
+    if (v || q !== null) setParams({}, { replace: true });
   }, [params, setParams]);
   useEffect(() => {
     const fn = (e: Event) => setPanel((e as CustomEvent<'summary' | 'rules'>).detail);
     window.addEventListener(VOICE_EVENT, fn);
-    return () => window.removeEventListener(VOICE_EVENT, fn);
+    const onAsk = (e: Event) => {
+      const r = (e as CustomEvent<AskRequest>).detail;
+      setAskReq({ ...r, n: Date.now() });
+      setPanel('ask');
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => {
+      window.removeEventListener(VOICE_EVENT, fn);
+      window.removeEventListener(ASK_EVENT, onAsk);
+    };
   }, []);
 
   if (isLoading)
@@ -152,6 +188,7 @@ export default function MatchPage() {
               [
                 ['summary', 'Resumen', ListOrdered],
                 ['rules', 'Normas', BookOpen],
+                ['ask', 'Preguntar', HelpCircle],
                 ['options', 'Más opciones', MoreHorizontal],
               ] as const
             ).map(([k, label, Icon]) => (
@@ -323,8 +360,11 @@ export default function MatchPage() {
       </Sheet>
 
       <Sheet open={panel === 'rules'} onClose={() => setPanel(null)} title={`Normas · ${m.game_name}`}>
+        <RulebookLink gameId={m.game_id} />
         {game ? <GameRules game={game} /> : <p className="text-sm text-zinc-400">No hay normas guardadas para este juego.</p>}
       </Sheet>
+
+      {game && <AskPanel open={panel === 'ask'} onClose={() => setPanel(null)} game={game} match={m} scope={`match:${m.id}`} request={askReq} />}
 
       <Sheet open={panel === 'options'} onClose={() => setPanel(null)} title="Opciones de la partida">
         <div className="space-y-2">

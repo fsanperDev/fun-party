@@ -62,4 +62,9 @@ export const VOICE_HELP: { title: string; syntax: string; examples: string[] }[]
   },
   { title: '¿Quién gana?', syntax: '¿Quién gana?', examples: ['¿Quién va ganando? (te lo dice en voz alta)'] },
   { title: 'Ver resumen / normas', syntax: 'Resumen · Normas', examples: ['Resumen', 'Normas'] },
+  {
+    title: 'Preguntar una duda',
+    syntax: 'Pregunta / Una duda / ¿Se puede…? + tu pregunta',
+    examples: ['Pregunta: ¿se puede robar del descarte?', 'Una duda, ¿qué pasa si empatamos?', '¿Se puede pasar el turno? (responde con el reglamento y lo lee en voz alta)'],
+  },
 ];

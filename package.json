@@ -14,7 +14,8 @@
     "start": "npm run start -w server",
     "test": "npm test -w server && npm test -w client",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "build:android": "node scripts/build-android.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

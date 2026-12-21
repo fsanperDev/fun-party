@@ -14,7 +14,7 @@ export function InstallCard() {
       return false;
     }
   });
-  if (s.standalone || s.installed || hidden) return null;
+  if (s.standalone || s.installed || hidden || import.meta.env.VITE_PLATFORM === 'android') return null;
   // Navegadores sin instalación (p. ej. Firefox de escritorio): no se muestra nada.
   if (!s.canPrompt && !s.ios) return null;
 

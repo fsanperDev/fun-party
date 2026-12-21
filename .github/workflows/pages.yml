@@ -31,6 +31,8 @@ jobs:
         env:
           VITE_STORAGE: local
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Para el enlace de descarga de la app de la TV (Ajustes).
+          VITE_GITHUB_REPO: ${{ github.repository }}
       - name: Comprobar que no hay claves en la web
         run: node scripts/check-secrets.mjs client/dist
       - uses: actions/configure-pages@v5

@@ -6,7 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import App from './App';
+import { startNative } from './lib/native';
 import { startPwa } from './lib/pwa';
+import { startTvNavigation } from './lib/tvNav';
 import { ConfirmProvider } from './components/ui/Confirm';
 import './index.css';
 
@@ -16,6 +18,8 @@ const queryClient = new QueryClient({
 
 // Lo primero: el navegador puede ofrecer la instalación nada más cargar.
 startPwa();
+startTvNavigation();
+void startNative();
 
 // En GitHub Pages no hay servidor: se carga el modo local (IndexedDB) antes de pintar.
 if (LOCAL_MODE) {

@@ -12,3 +12,6 @@ e2e/screenshots/
 .DS_Store
 npm-debug.log*
 coverage/
+
+# Reglamentos: el texto pertenece a las editoriales, nunca al repositorio
+*.pdf

@@ -16,8 +16,9 @@ interface SpeechRecognitionLike {
 type Ctor = new () => SpeechRecognitionLike;
 
 export function getRecognition(): SpeechRecognitionLike | null {
-  const w = window as unknown as { SpeechRecognition?: Ctor; webkitSpeechRecognition?: Ctor };
-  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  // En la app Android, el reconocimiento del sistema (ver lib/native.ts).
+  const w = window as unknown as { SpeechRecognition?: Ctor; webkitSpeechRecognition?: Ctor; __nativeRecognition?: Ctor };
+  const C = w.__nativeRecognition ?? w.SpeechRecognition ?? w.webkitSpeechRecognition;
   if (!C) return null;
   const r = new C();
   r.lang = 'es-ES';
@@ -43,3 +44,12 @@ export function speak(text: string) {
 export const VOICE_EVENT = 'funparty:voice-panel';
 export const emitPanel = (panel: 'summary' | 'rules') =>
   window.dispatchEvent(new CustomEvent(VOICE_EVENT, { detail: panel }));
+
+/** Abrir «Preguntar» (desde la voz) con una pregunta; la respuesta se lee en voz alta. */
+export const ASK_EVENT = 'funparty:ask';
+export interface AskRequest {
+  question: string;
+  /** Hecha por voz: la respuesta se lee en voz alta. */
+  spoken: boolean;
+}
+export const emitAsk = (req: AskRequest) => window.dispatchEvent(new CustomEvent<AskRequest>(ASK_EVENT, { detail: req }));

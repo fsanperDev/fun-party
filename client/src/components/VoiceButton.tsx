@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { keys } from '../hooks/queries';
 import { api } from '../lib/api';
-import { emitPanel, getRecognition, speak } from '../lib/speech';
+import { emitAsk, emitPanel, getRecognition, speak } from '../lib/speech';
 import type { Game, Match, Player } from '../lib/types';
 import { fmt, joinNames } from '../lib/utils';
 import { matchName, parseCommand } from '../lib/voice';
@@ -141,6 +141,16 @@ export function VoiceButton() {
           const m = needMatch();
           if (m.id !== routeMatchId) navigate(`/partida/${m.id}?ver=${cmd.type === 'summary' ? 'resumen' : 'normas'}`);
           else emitPanel(cmd.type);
+          break;
+        }
+        case 'ask': {
+          // En una partida o en la ficha de un juego se pregunta ahí; si no, en la partida en curso.
+          const onGame = /^\/juegos\/[^/]+/.test(location.pathname);
+          if (routeMatchId || onGame) emitAsk({ question: cmd.question, spoken: true });
+          else {
+            const m = needMatch();
+            navigate(`/partida/${m.id}?preguntar=${encodeURIComponent(cmd.question)}&voz=1`);
+          }
           break;
         }
         default:

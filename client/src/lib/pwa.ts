@@ -80,7 +80,8 @@ export function startPwa() {
   });
   window.matchMedia?.('(display-mode: standalone)').addEventListener?.('change', refresh);
 
-  if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
+  // Dentro de la app Android no hay service worker: la app ya va instalada y sin conexión.
+  if (!('serviceWorker' in navigator) || import.meta.env.DEV || import.meta.env.VITE_PLATFORM === 'android') return;
   const updateSW = registerSW({
     onNeedRefresh() {
       toast('Nueva versión de Fun Party disponible', {
