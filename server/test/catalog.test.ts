@@ -85,6 +85,17 @@ describe('catálogo: normas de los manuales oficiales', () => {
     expect(store.getSetting('catalog_rev')).toBe('2');
   });
 
+  it('quita una sola vez las fotos que se guardaron cortadas', () => {
+    const store = new Store(tmpDb());
+    const cut = `data:image/jpeg;base64,${'A'.repeat(977)}`;
+    expect(cut.length).toBe(1000);
+    loadSeedGames().forEach((g) => store.put('games', g.id === 'skyjo' ? { ...g, images: [cut, 'https://x.test/a.png'], image_url: cut } : g));
+    const svc = createService(store, loadSeedGames);
+    svc.seedIfEmpty();
+    expect(svc.games.get('skyjo')).toMatchObject({ images: ['https://x.test/a.png'], image_url: 'https://x.test/a.png' });
+    expect(store.getSetting('images_repair')).toBe('1');
+  });
+
   it('el contenido nuevo no contiene notas de la app, solo del manual', () => {
     for (const id of ['6-nimmt', 'flip7', 'la-cuenta', 'jungo', 'saboteur', '701a548b-d5f1-40dd-ab56-a1274d097d75']) {
       const g = byId(loadSeedGames(), id);

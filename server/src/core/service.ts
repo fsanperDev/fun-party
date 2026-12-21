@@ -86,6 +86,26 @@ export function createService(repo: Repo, seedGames: () => GameDoc[]) {
     return changed;
   };
 
+  /**
+   * Una sola vez: quita las fotos que se guardaron cortadas a 1.000 caracteres (antes de que
+   * la galería admitiera fotos subidas enteras). Están rotas y no se pueden recuperar.
+   */
+  const repairTruncatedImages = () => {
+    if (repo.getSetting('images_repair') === '1') return 0;
+    const broken = (s: string | null) => !!s && s.startsWith('data:') && s.length === 1000;
+    let fixed = 0;
+    repo.transaction(() => {
+      for (const g of repo.all<GameDoc>('games')) {
+        if (!g.images.some(broken) && !broken(g.image_url)) continue;
+        const images = g.images.filter((i) => !broken(i));
+        repo.put('games', { ...g, images, image_url: broken(g.image_url) ? (images[0] ?? null) : g.image_url });
+        fixed++;
+      }
+      repo.setSetting('images_repair', '1');
+    });
+    return fixed;
+  };
+
   return {
     /**
      * Inserta el catálogo oficial si la base de datos está vacía y aplica las actualizaciones
@@ -95,6 +115,7 @@ export function createService(repo: Repo, seedGames: () => GameDoc[]) {
       const empty = repo.all('games').length === 0;
       if (empty) repo.transaction(() => seedGames().forEach((g) => repo.put('games', g)));
       applyCatalogUpdates();
+      repairTruncatedImages();
       return empty;
     },
 

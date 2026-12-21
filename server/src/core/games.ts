@@ -7,6 +7,22 @@ const WINS = ['high', 'low'] as const;
 const ENDS = ['target', 'rounds', 'manual', 'zero'] as const;
 const ENTRIES = ['round', 'free'] as const;
 
+/**
+ * Imágenes del juego: enlaces (https) o fotos subidas (data:image, que ocupan mucho más).
+ * Antes se cortaban a 1.000 caracteres y las fotos subidas quedaban rotas.
+ */
+export function imageList(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    if (typeof x !== 'string') continue;
+    const s = x.trim();
+    if (s.startsWith('data:image/') ? s.length <= 3_000_000 : /^https?:\/\//i.test(s) && s.length <= 2000) out.push(s);
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+
 const pickEnum = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 
@@ -47,7 +63,7 @@ export function applyGameFields(base: GameDoc, body: Record<string, unknown>): G
   if (has('start_scores')) g.start_scores = numMap(body.start_scores);
   if (has('teams')) g.teams = Boolean(body.teams);
   if (has('hidden')) g.hidden = Boolean(body.hidden);
-  if (has('images')) g.images = strList(body.images, 60);
+  if (has('images')) g.images = imageList(body.images);
   if (has('image_url')) g.image_url = str(body.image_url, 3_000_000) || null;
   if (has('bgg_id')) g.bgg_id = int(body.bgg_id);
   if (has('ai_status')) g.ai_status = (['pending', 'ready', 'error'] as const).find((s) => s === body.ai_status) ?? null;

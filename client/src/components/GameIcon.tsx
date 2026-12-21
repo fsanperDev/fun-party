@@ -17,8 +17,10 @@ export function GameIcon({
   /** Texto alternativo; usa "" si el icono va junto al nombre del juego. */
   alt?: string;
 }) {
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  // El estado va ligado a la imagen: si cambia (o la anterior falló), se vuelve a intentar con la nueva.
+  const [load, setLoad] = useState<{ src: string | null | undefined; state: 'loading' | 'ok' | 'error' }>({ src: null, state: 'loading' });
   const img = game?.image_url;
+  const state = load.src === img ? load.state : 'loading';
   const c = game?.color ?? color ?? '#8B5CF6';
   return (
     <span
@@ -32,8 +34,8 @@ export function GameIcon({
         <img
           src={img}
           alt={alt ?? game?.name ?? ''}
-          onLoad={() => setState('ok')}
-          onError={() => setState('error')}
+          onLoad={() => setLoad({ src: img, state: 'ok' })}
+          onError={() => setLoad({ src: img, state: 'error' })}
           className={cn('absolute inset-0 h-full w-full object-cover transition-opacity', state === 'ok' ? 'opacity-100' : 'opacity-0')}
           loading="lazy"
           referrerPolicy="no-referrer"

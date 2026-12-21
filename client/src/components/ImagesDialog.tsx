@@ -1,4 +1,4 @@
-import { ImagePlus, Link2, Loader2, Star, Trash2 } from 'lucide-react';
+import { Crop, ImagePlus, Link2, Loader2, Star, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { keys, useInvalidate } from '../hooks/queries';
@@ -9,7 +9,18 @@ import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 
 /** "Imágenes de <juego>": subir foto, pegar enlace, importar de BGG, elegir icono (★) y quitar. */
-export function ImagesDialog({ game, open, onClose }: { game: Game; open: boolean; onClose: () => void }) {
+export function ImagesDialog({
+  game,
+  open,
+  onClose,
+  onEdit,
+}: {
+  game: Game;
+  open: boolean;
+  onClose: () => void;
+  /** Abrir el editor (recortar/girar) con esta imagen. */
+  onEdit?: (src: string) => void;
+}) {
   const [url, setUrl] = useState('');
   const [bgg, setBgg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,6 +92,11 @@ export function ImagesDialog({ game, open, onClose }: { game: Game; open: boolea
                 >
                   <Star className={cn('size-3.5', game.image_url === src && 'fill-amber-400 text-amber-400')} />
                 </button>
+                {onEdit && (
+                  <button aria-label="Recortar o girar" onClick={() => onEdit(src)} className="absolute top-1 right-1 rounded-lg bg-black/70 p-1.5 text-white">
+                    <Crop className="size-3.5" />
+                  </button>
+                )}
                 <button aria-label="Quitar imagen" onClick={() => remove(src)} className="absolute right-1 bottom-1 rounded-lg bg-black/70 p-1.5 text-rose-300">
                   <Trash2 className="size-3.5" />
                 </button>

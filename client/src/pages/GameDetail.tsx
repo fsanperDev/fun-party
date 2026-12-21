@@ -1,24 +1,126 @@
-import { ArrowLeft, ExternalLink, Eye, EyeOff, ImageIcon, Loader2, Play, RotateCcw, SlidersHorizontal, Star, Users, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  ImageIcon,
+  Loader2,
+  Pause,
+  Pencil,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  SlidersHorizontal,
+  Square,
+  Star,
+  Users,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { GameFormDialog } from '../components/GameFormDialog';
 import { GameIcon } from '../components/GameIcon';
+import { GameImageDialog } from '../components/GameImageDialog';
 import { ImagesDialog } from '../components/ImagesDialog';
 import { keys, useGame, useInvalidate } from '../hooks/queries';
 import { useAiAvailability, useAiRunning, useDeviceAiGeneration } from '../hooks/useAi';
+import { useReadAloud } from '../hooks/useReadAloud';
 import { api, LOCAL_MODE } from '../lib/api';
 import type { Game } from '../lib/types';
-import { alpha, gameRule } from '../lib/utils';
+import { canReadAloud, READ_RATES, readSegments } from '../lib/readAloud';
+import { alpha, cn, gameRule } from '../lib/utils';
+
+/** Barra para escuchar las normas: reproducir/pausar, paso anterior/siguiente, velocidad y parar. */
+function ReadAloudBar({ reader, total, color }: { reader: ReturnType<typeof useReadAloud>; total: number; color: string }) {
+  const { status, index, rate } = reader;
+  if (status === 'idle')
+    return (
+      <button
+        onClick={reader.play}
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-sm font-semibold hover:bg-surface-2"
+      >
+        <Volume2 className="size-4" style={{ color }} /> Escuchar cómo se juega
+      </button>
+    );
+  const btn = 'flex size-10 items-center justify-center rounded-xl hover:bg-white/10 disabled:opacity-40';
+  return (
+    <div
+      role="region"
+      aria-label="Lectura en voz alta"
+      className="sticky top-2 z-20 flex items-center gap-1 rounded-2xl border border-line-strong bg-[#11131d]/95 p-1.5 shadow-xl backdrop-blur"
+    >
+      <button aria-label="Paso anterior" onClick={reader.prev} disabled={index === 0} className={btn}>
+        <SkipBack className="size-4" />
+      </button>
+      {status === 'playing' ? (
+        <button aria-label="Pausar" onClick={reader.pause} className={btn} style={{ background: alpha(color, 0.25) }}>
+          <Pause className="size-4" />
+        </button>
+      ) : (
+        <button aria-label="Continuar" onClick={reader.play} className={btn} style={{ background: alpha(color, 0.25) }}>
+          <Play className="size-4" />
+        </button>
+      )}
+      <button aria-label="Paso siguiente" onClick={reader.next} disabled={index >= total - 1} className={btn}>
+        <SkipForward className="size-4" />
+      </button>
+      <p className="min-w-0 flex-1 truncate px-1 text-center text-xs text-zinc-300" aria-live="polite">
+        {status === 'paused' ? 'En pausa · ' : ''}
+        {index + 1} de {total}
+      </p>
+      <button
+        aria-label={`Velocidad ${rate}×`}
+        onClick={() => reader.setRate(READ_RATES[(READ_RATES.indexOf(rate as (typeof READ_RATES)[number]) + 1) % READ_RATES.length])}
+        className="h-10 rounded-xl px-2 font-mono text-xs hover:bg-white/10"
+      >
+        {rate}×
+      </button>
+      <button aria-label="Parar lectura" onClick={reader.stop} className={btn}>
+        <Square className="size-3.5 fill-current" />
+      </button>
+    </div>
+  );
+}
 
 /** Contenido de normas reutilizado en la ficha y en el panel "Normas" de la partida. */
 export function GameRules({ game }: { game: Game }) {
+  const segments = useMemo(() => readSegments(game), [game]);
+  const reader = useReadAloud(segments);
+  const listRef = useRef<HTMLDivElement>(null);
+  const reading = reader.status !== 'idle';
+
+  // Mantiene a la vista el fragmento que se está leyendo.
+  useEffect(() => {
+    if (!reader.current) return;
+    listRef.current?.querySelector(`[data-read="${reader.current}"]`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [reader.current]);
+
+  /** Props de cada fragmento: resaltado mientras suena y, durante la lectura, tocarlo salta a él. */
+  const seg = (key: string) => {
+    const i = segments.findIndex((s) => s.key === key);
+    const active = reader.current === key;
+    return {
+      'data-read': key,
+      'aria-current': active ? ('step' as const) : undefined,
+      onClick: reading && i >= 0 ? () => reader.jump(i) : undefined,
+      className: cn('rounded-xl transition-colors', active && 'bg-white/[0.07] ring-1 ring-white/15', reading && 'cursor-pointer'),
+    };
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" ref={listRef}>
+      {canReadAloud() && segments.length > 0 && <ReadAloudBar reader={reader} total={segments.length} color={game.color} />}
       {game.objective && (
-        <div className="rounded-2xl border px-4 py-3" style={{ borderColor: alpha(game.color, 0.35), background: alpha(game.color, 0.08) }}>
+        <div
+          {...seg('objective')}
+          className={cn('rounded-2xl border px-4 py-3', seg('objective').className)}
+          style={{ borderColor: alpha(game.color, 0.35), background: alpha(game.color, 0.08) }}
+        >
           <p className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: game.color }}>
             Objetivo
           </p>
@@ -27,26 +129,29 @@ export function GameRules({ game }: { game: Game }) {
       )}
       {(
         [
-          ['Preparación', game.setup],
-          ['Cómo se juega, paso a paso', game.rules],
+          ['Preparación', 'setup', game.setup],
+          ['Cómo se juega, paso a paso', 'rules', game.rules],
         ] as const
       ).map(
-        ([title, steps]) =>
+        ([title, section, steps]) =>
           steps.length > 0 && (
             <section key={title}>
               <h3 className="mb-3 text-lg font-bold">{title}</h3>
-              <ol className="space-y-3">
-                {steps.map((s, i) => (
-                  <li key={i} className="flex gap-3 text-sm leading-relaxed text-zinc-300">
-                    <span
-                      className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-bold"
-                      style={{ background: alpha(game.color, 0.15), color: game.color }}
-                    >
-                      {i + 1}
-                    </span>
-                    <span>{s}</span>
-                  </li>
-                ))}
+              <ol className="space-y-1">
+                {steps.map((s, i) => {
+                  const p = seg(`${section}-${i}`);
+                  return (
+                    <li key={i} {...p} className={cn('-mx-2 flex gap-3 px-2 py-1.5 text-sm leading-relaxed text-zinc-300', p.className)}>
+                      <span
+                        className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-bold"
+                        style={{ background: alpha(game.color, 0.15), color: game.color }}
+                      >
+                        {i + 1}
+                      </span>
+                      <span>{s}</span>
+                    </li>
+                  );
+                })}
               </ol>
             </section>
           ),
@@ -54,15 +159,18 @@ export function GameRules({ game }: { game: Game }) {
       {game.scoring_notes.length > 0 && (
         <section>
           <h3 className="mb-3 text-lg font-bold">Puntuación</h3>
-          <ul className="space-y-2">
-            {game.scoring_notes.map((s, i) => (
-              <li key={i} className="flex gap-2 text-sm text-zinc-300">
-                <Star className="mt-0.5 size-4 shrink-0" style={{ color: game.color }} />
-                <span>{s}</span>
-              </li>
-            ))}
+          <ul className="space-y-1">
+            {game.scoring_notes.map((s, i) => {
+              const p = seg(`scoring-${i}`);
+              return (
+                <li key={i} {...p} className={cn('-mx-2 flex gap-2 px-2 py-1 text-sm text-zinc-300', p.className)}>
+                  <Star className="mt-0.5 size-4 shrink-0" style={{ color: game.color }} />
+                  <span>{s}</span>
+                </li>
+              );
+            })}
           </ul>
-          <p className="mt-4 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-zinc-300">
+          <p {...seg('app')} className={cn('mt-4 border border-line bg-surface px-3 py-2.5 text-sm text-zinc-300', seg('app').className)}>
             <span className="text-[11px] font-bold tracking-wider text-violet-400 uppercase">En Fun Party</span> · {gameRule(game)}
           </p>
         </section>
@@ -86,6 +194,7 @@ export default function GameDetail() {
   const { data: game, isLoading, error } = useGame(id);
   const [editing, setEditing] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [imageDialog, setImageDialog] = useState<{ edit: string | null } | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const invalidate = useInvalidate();
   const ai = useAiAvailability();
@@ -117,9 +226,18 @@ export default function GameDetail() {
           <ArrowLeft className="size-4" />
         </Link>
         <div className="mt-3 flex items-center gap-4">
-          <button onClick={() => game.image_url && setViewer(game.image_url)} aria-label={game.name}>
-            <GameIcon game={game} className="h-32 w-26 rounded-2xl text-5xl" />
-          </button>
+          <div className="relative shrink-0">
+            <button onClick={() => (game.image_url ? setViewer(game.image_url) : setImageDialog({ edit: null }))} aria-label={game.name}>
+              <GameIcon game={game} className="h-32 w-26 rounded-2xl text-5xl" />
+            </button>
+            <button
+              onClick={() => setImageDialog({ edit: null })}
+              aria-label="Cambiar imagen"
+              className="absolute -right-2 -bottom-2 flex size-9 items-center justify-center rounded-full border border-line-strong bg-[#11131d] text-zinc-100 shadow-lg hover:bg-surface-2"
+            >
+              <Pencil className="size-4" />
+            </button>
+          </div>
           <div className="min-w-0">
             <p className="text-xs font-bold tracking-[0.2em] uppercase" style={{ color: game.color }}>
               {game.category}
@@ -218,7 +336,16 @@ export default function GameDetail() {
       </div>
 
       <GameFormDialog open={editing} onClose={() => setEditing(false)} game={game} />
-      <ImagesDialog open={managing} onClose={() => setManaging(false)} game={game} />
+      <ImagesDialog
+        open={managing}
+        onClose={() => setManaging(false)}
+        game={game}
+        onEdit={(src) => {
+          setManaging(false);
+          setImageDialog({ edit: src });
+        }}
+      />
+      <GameImageDialog game={game} open={imageDialog !== null} editSrc={imageDialog?.edit} onClose={() => setImageDialog(null)} />
       {createPortal(
         <AnimatePresence>
           {viewer && (

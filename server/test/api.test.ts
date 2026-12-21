@@ -120,6 +120,15 @@ describe('API', () => {
     expect(r.body.hidden).toBe(true);
   });
 
+  it('guarda fotos subidas enteras en la galería del juego (no las corta)', async () => {
+    const photo = `data:image/jpeg;base64,${'A'.repeat(200_000)}`;
+    const r = await request(app)
+      .put('/api/games/skyjo')
+      .send({ images: [photo, 'https://ejemplo.test/caja.png', 'javascript:alert(1)', 42], image_url: photo });
+    expect(r.body.images).toEqual([photo, 'https://ejemplo.test/caja.png']);
+    expect(r.body.image_url).toBe(photo);
+  });
+
   it('la IA sin clave responde 503 con un mensaje claro', async () => {
     delete process.env.ANTHROPIC_API_KEY;
     const r = await request(app).post('/api/games/ai').send({ name: 'Dobble' });

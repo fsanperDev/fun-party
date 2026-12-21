@@ -2,12 +2,23 @@ import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useAiAvailability } from '../hooks/useAi';
-import { AI_PROVIDERS, clearAiConfig, saveAiConfig, testAiKey, type AiProvider } from '../lib/ai';
+import { AI_PROVIDERS, clearAiConfig, saveAiConfig, testAiKey, type AiConfig, type AiProvider } from '../lib/ai';
 import { Button } from './ui/Button';
 import { useConfirm } from './ui/Confirm';
 import { Segmented } from './ui/Segmented';
 
 type TestState = { status: 'idle' | 'testing' | 'ok' | 'error'; message?: string };
+
+type Draft = { model: string; apiKey: string };
+
+/** Modelo sugerido y sin clave para cada proveedor, salvo el guardado, que lleva lo suyo. */
+const draftsFrom = (device: AiConfig | null): Record<AiProvider, Draft> => {
+  const out = Object.fromEntries(
+    (Object.keys(AI_PROVIDERS) as AiProvider[]).map((p) => [p, { model: AI_PROVIDERS[p].defaultModel, apiKey: '' }]),
+  ) as Record<AiProvider, Draft>;
+  if (device) out[device.provider] = { model: device.model, apiKey: device.apiKey };
+  return out;
+};
 
 const maskKey = (k: string) => (k.length > 8 ? `••••${k.slice(-4)}` : '••••');
 
@@ -16,25 +27,29 @@ export function AiSettings() {
   const { server, device } = useAiAvailability();
   const confirm = useConfirm();
   const [provider, setProvider] = useState<AiProvider>(device?.provider ?? 'anthropic');
-  const [model, setModel] = useState(device?.model ?? AI_PROVIDERS.anthropic.defaultModel);
-  const [apiKey, setApiKey] = useState(device?.apiKey ?? '');
+  // Borrador de cada proveedor: al cambiar de pestaña, cada uno conserva su propio modelo y clave
+  // (el modelo de un proveedor nunca pasa a otro).
+  const [drafts, setDrafts] = useState<Record<AiProvider, Draft>>(() => draftsFrom(device));
   const [showKey, setShowKey] = useState(false);
   const [test, setTest] = useState<TestState>({ status: 'idle' });
 
   useEffect(() => {
     if (!device) return;
     setProvider(device.provider);
-    setModel(device.model);
-    setApiKey(device.apiKey);
+    setDrafts((d) => ({ ...d, [device.provider]: { model: device.model, apiKey: device.apiKey } }));
   }, [device]);
 
   const info = AI_PROVIDERS[provider];
+  const { model, apiKey } = drafts[provider];
+  const setDraft = (patch: Partial<Draft>) => {
+    setDrafts((d) => ({ ...d, [provider]: { ...d[provider], ...patch } }));
+    setTest({ status: 'idle' });
+  };
+  const setModel = (m: string) => setDraft({ model: m });
+  const setApiKey = (k: string) => setDraft({ apiKey: k });
   const dirty = !device || device.provider !== provider || device.model !== model.trim() || device.apiKey !== apiKey.trim();
 
   function changeProvider(p: AiProvider) {
-    // Si el modelo era el sugerido del proveedor anterior (o está vacío), se sugiere el del nuevo.
-    if (!model.trim() || model.trim() === AI_PROVIDERS[provider].defaultModel) setModel(AI_PROVIDERS[p].defaultModel);
-    if (device?.provider !== p) setApiKey(p === device?.provider ? device.apiKey : '');
     setProvider(p);
     setTest({ status: 'idle' });
   }
@@ -65,7 +80,7 @@ export function AiSettings() {
     });
     if (!ok) return;
     clearAiConfig();
-    setApiKey('');
+    setDrafts(draftsFrom(null));
     setTest({ status: 'idle' });
     toast('Clave borrada de este dispositivo');
   }
@@ -120,10 +135,7 @@ export function AiSettings() {
               className="field pr-11 font-mono text-sm"
               placeholder={info.keyPlaceholder}
               value={apiKey}
-              onChange={(e) => {
-                setApiKey(e.target.value);
-                setTest({ status: 'idle' });
-              }}
+              onChange={(e) => setApiKey(e.target.value)}
             />
             <button
               type="button"
@@ -148,10 +160,7 @@ export function AiSettings() {
             className="field font-mono text-sm"
             placeholder={info.defaultModel}
             value={model}
-            onChange={(e) => {
-              setModel(e.target.value);
-              setTest({ status: 'idle' });
-            }}
+            onChange={(e) => setModel(e.target.value)}
           />
           <p className="mt-1.5 text-xs text-zinc-500">
             Sugerido: <span className="font-mono">{info.defaultModel}</span>. Los modelos cambian con el tiempo;{' '}

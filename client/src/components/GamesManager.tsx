@@ -12,7 +12,9 @@ import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 
 function GameCover({ game }: { game: Game }) {
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  // El estado va ligado a la imagen: si cambia (o la anterior falló), se vuelve a intentar con la nueva.
+  const [load, setLoad] = useState<{ src: string | null | undefined; state: 'loading' | 'ok' | 'error' }>({ src: null, state: 'loading' });
+  const state = load.src === game.image_url ? load.state : 'loading';
   return (
     <div className="relative flex h-full w-full items-center justify-center text-6xl" style={{ background: `${game.color}33` }}>
       <span aria-hidden className={state === 'ok' ? 'opacity-0' : ''}>
@@ -24,8 +26,8 @@ function GameCover({ game }: { game: Game }) {
           alt={game.name}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onLoad={() => setState('ok')}
-          onError={() => setState('error')}
+          onLoad={() => setLoad({ src: game.image_url, state: 'ok' })}
+          onError={() => setLoad({ src: game.image_url, state: 'error' })}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${state === 'ok' ? 'opacity-100' : 'opacity-0'}`}
         />
       )}

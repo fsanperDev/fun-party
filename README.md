@@ -18,13 +18,13 @@ Es una reconstrucción funcional, independiente y con código propio de la aplic
 | Área | Qué hace |
 |---|---|
 | **Inicio** | Partidas en curso (ronda, turno y líder), accesos rápidos y ayuda de voz. |
-| **Juegos** | Catálogo de 20 juegos con buscador, juegos ocultos y alta de juegos (a mano o con IA opcional). |
-| **Ficha de juego** | Objetivo, preparación, normas paso a paso y puntuación. Galería (subir foto, enlace o BoardGameGeek), icono, parámetros editables, ocultar y restablecer los valores oficiales. |
+| **Juegos** | Catálogo de 22 juegos con buscador, juegos ocultos y alta de juegos (a mano o con IA opcional). |
+| **Ficha de juego** | Objetivo, preparación, normas paso a paso y puntuación, con **Escuchar cómo se juega** (lectura en voz alta paso a paso: pausa, anterior/siguiente, velocidad; también en Normas de la partida). Imagen del juego editable con el lápiz de la portada: subir foto, pegar enlace, elegir de la galería, **recortar, hacer zoom y girar**, o quitarla. Galería, parámetros editables, ocultar y restablecer los valores oficiales. |
 | **Nueva partida** | Elegir juego y jugadores (habituales, por nombre o uno nuevo), orden de turno, color único por partida, parejas (sorteo o a mano) y ajuste de la puntuación. |
 | **Partida** | Teclado con ± y atajos +N; anotar fuera de turno; Deshacer, Saltar y Ronda completa; corregir o eliminar rondas. También marcador, gráfico de evolución, resumen, normas, avisos de fin, terminar, reabrir, revancha y celebración con confeti y empates. |
 | **Tipos de marcador** | Sumar puntos o presupuesto que se gasta. Gana quien tenga más o menos. Fin por objetivo, por nº de rondas, cuando alguien llega a 0 o manual. Se anota todos por ronda o uno por anotación. Hay botón directo de victoria para los juegos que cuentan victorias. |
 | **Dashboard** | Totales, podio, gráfico de victorias filtrable por juego, estadísticas por jugador y por juego, y últimas partidas. "Reiniciar" fija desde cuándo se cuenta y se puede deshacer. |
-| **Ajustes** | Jugadores (crear, editar, borrar, habituales ordenables), juegos, guía de voz e historial de partidas. |
+| **Ajustes** | Jugadores (crear, editar, borrar, habituales ordenables), juegos, IA (cada proveedor recuerda su propio modelo y clave mientras cambias de pestaña), guía de voz e historial de partidas. |
 | **Voz** | Reconocimiento y síntesis de voz en español (Web Speech API), con entrada de texto alternativa. |
 
 ## Arquitectura
@@ -165,7 +165,7 @@ BASE_URL=http://localhost:8001 npm run e2e
 
 El recorrido da de alta jugadores y juega partidas de Skyjo, UNO, La Cuenta, Virus! y UNO Team. Usa la voz escrita y el Dashboard, y comprueba los resultados contra la API (38 comprobaciones). Las capturas se guardan en `e2e/screenshots/`.
 
-Para la versión de GitHub Pages (compilada con `VITE_STORAGE=local VITE_BASE=/fun-party/` y servida en `/fun-party/`) hay más recorridos: `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado) y `e2e/pwa.mjs` (manifiesto, iconos, service worker, uso sin conexión, aviso de actualización e instalación). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
+Para la versión de GitHub Pages (compilada con `VITE_STORAGE=local VITE_BASE=/fun-party/` y servida en `/fun-party/`) hay más recorridos: `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado), `e2e/features.mjs` (escuchar normas, editar imagen y Ajustes › IA) y `e2e/pwa.mjs` (manifiesto, iconos, service worker, uso sin conexión, aviso de actualización e instalación). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
 
 ## API
 
