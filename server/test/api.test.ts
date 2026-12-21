@@ -19,10 +19,10 @@ async function makePlayers(...names: string[]) {
 }
 
 describe('API', () => {
-  it('siembra los 20 juegos del catálogo (4 ocultos)', async () => {
+  it('siembra los 22 juegos del catálogo (3 ocultos)', async () => {
     const r = await request(app).get('/api/games');
-    expect(r.body).toHaveLength(20);
-    expect(r.body.filter((g: { hidden: boolean }) => g.hidden)).toHaveLength(4);
+    expect(r.body).toHaveLength(22);
+    expect(r.body.filter((g: { hidden: boolean }) => g.hidden)).toHaveLength(3);
     expect(r.body[0].name).toBe('Skyjo');
   });
 

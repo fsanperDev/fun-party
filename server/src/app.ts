@@ -35,8 +35,20 @@ export function createApp({ dbFile, staticDir }: AppOptions) {
   app.use('/api', (_req, res) => res.status(404).json({ detail: 'Ruta no encontrada' }));
 
   if (staticDir && fs.existsSync(path.join(staticDir, 'index.html'))) {
-    app.use(express.static(staticDir, { index: false, maxAge: '1h' }));
-    app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(staticDir, 'index.html')));
+    app.use(
+      express.static(staticDir, {
+        index: false,
+        maxAge: '1h',
+        setHeaders(res, file) {
+          const name = path.basename(file);
+          // PWA: el service worker, el manifiesto y la página se revalidan siempre para que las
+          // actualizaciones lleguen; lo de /assets lleva hash en el nombre y no cambia nunca.
+          if (name === 'sw.js' || name === 'index.html' || name.endsWith('.webmanifest')) res.setHeader('Cache-Control', 'no-cache');
+          else if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        },
+      }),
+    );
+    app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(staticDir, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }));
   }
 
   app.use(errorHandler);

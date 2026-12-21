@@ -113,6 +113,19 @@ Para compilarla en local: `VITE_STORAGE=local VITE_BASE=/fun-party/ npm run buil
 
 La clave se guarda **solo en ese dispositivo** (en el navegador). No se sube al repositorio ni a la web y no se incluye en la copia de seguridad, así que en cada dispositivo hay que introducirla una vez. Si el servidor tiene `ANTHROPIC_API_KEY`, se usa primero la del servidor.
 
+### Instalarla como app (PWA)
+
+Fun Party es una PWA: se instala en el móvil o el ordenador y se abre a pantalla completa, con su icono, como una app más.
+
+- **Android (Chrome) y ordenador (Chrome, Edge):** en **Ajustes** aparece la tarjeta **Instala Fun Party** con el botón **Instalar**. También vale el menú del navegador › *Instalar aplicación* / *Añadir a pantalla de inicio*.
+- **iPhone y iPad:** abre la web en **Safari**, pulsa **Compartir** › **Añadir a pantalla de inicio**. La tarjeta de Ajustes lo recuerda.
+
+**Sin conexión.** La primera visita deja la app entera guardada en el dispositivo («Lista para usarse sin conexión»). En la versión de GitHub Pages todo funciona sin internet: jugadores, juegos, partidas, normas y estadísticas (están en el propio dispositivo). Las imágenes de los juegos se guardan al verlas por primera vez. Lo único que necesita conexión es la IA («Crear ficha con IA»). En el modo servidor, sin conexión se abre la app pero los datos llegan del servidor, así que hace falta red.
+
+**Actualizaciones.** Cuando publicas una versión nueva, la app muestra «Nueva versión de Fun Party disponible» con el botón **Actualizar**; nunca se recarga sola a mitad de partida. Los datos se conservan. Si la app se queda abierta, busca versiones nuevas cada hora.
+
+Los iconos (`client/public/pwa-*.png`, `maskable-512x512.png`, `apple-touch-icon-180x180.png`) salen de `favicon.svg`; si cambias el logo, vuelve a generarlos con el mismo dibujo.
+
 ### Usarlo desde el móvil
 
 Arranca con `npm start` y abre `http://<IP-de-tu-ordenador>:8001` desde el móvil en la misma red. El micrófono del navegador solo funciona en **HTTPS** o en `localhost`, así que para usar la voz en el móvil publica la app tras un proxy con HTTPS (Caddy, Nginx, Cloudflare Tunnel…). La entrada escrita funciona siempre.
@@ -151,6 +164,8 @@ BASE_URL=http://localhost:8001 npm run e2e
 ```
 
 El recorrido da de alta jugadores y juega partidas de Skyjo, UNO, La Cuenta, Virus! y UNO Team. Usa la voz escrita y el Dashboard, y comprueba los resultados contra la API (38 comprobaciones). Las capturas se guardan en `e2e/screenshots/`.
+
+Para la versión de GitHub Pages (compilada con `VITE_STORAGE=local VITE_BASE=/fun-party/` y servida en `/fun-party/`) hay más recorridos: `e2e/pages.mjs` (general), `e2e/ai.mjs` (IA con clave propia, con el proveedor simulado) y `e2e/pwa.mjs` (manifiesto, iconos, service worker, uso sin conexión, aviso de actualización e instalación). Se lanzan con `PAGES_URL=http://localhost:8090/fun-party/ node e2e/<archivo>`.
 
 ## API
 

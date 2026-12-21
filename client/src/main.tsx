@@ -6,12 +6,16 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import App from './App';
+import { startPwa } from './lib/pwa';
 import { ConfirmProvider } from './components/ui/Confirm';
 import './index.css';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: true, retry: 1 } },
 });
+
+// Lo primero: el navegador puede ofrecer la instalación nada más cargar.
+startPwa();
 
 // En GitHub Pages no hay servidor: se carga el modo local (IndexedDB) antes de pintar.
 if (LOCAL_MODE) {

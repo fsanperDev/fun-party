@@ -25,6 +25,7 @@ import { applyGameFields, blankGame, sortGames } from './games.js';
 import { buildMatch, type SeatInput } from './matches.js';
 import type { Repo } from './repo.js';
 import { computeStats } from './stats.js';
+import { CATALOG_REV, CATALOG_UPDATES, findCatalogTarget, mergeCatalogGame } from './catalog-updates.js';
 import { uuid } from './uuid.js';
 import { str } from './validate.js';
 
@@ -65,13 +66,39 @@ export function createService(repo: Repo, seedGames: () => GameDoc[]) {
     return viewMatch(m);
   };
 
+  /** Aplica una sola vez las actualizaciones del catálogo. Devuelve cuántos juegos cambiaron. */
+  const applyCatalogUpdates = () => {
+    const done = Number(repo.getSetting('catalog_rev') ?? 0) || 0;
+    if (done >= CATALOG_REV) return 0;
+    const seeds = seedGames();
+    let changed = 0;
+    repo.transaction(() => {
+      for (const u of CATALOG_UPDATES) {
+        if (u.rev <= done) continue;
+        const official = seeds.find((s) => s.id === u.id);
+        if (!official) continue;
+        const target = findCatalogTarget(repo.all<GameDoc>('games'), official, u);
+        repo.put('games', target ? mergeCatalogGame(target, official, u) : { ...official, sort_order: nextOrder() });
+        changed++;
+      }
+      repo.setSetting('catalog_rev', String(CATALOG_REV));
+    });
+    return changed;
+  };
+
   return {
-    /** Inserta el catálogo oficial si la base de datos está vacía. */
+    /**
+     * Inserta el catálogo oficial si la base de datos está vacía y aplica las actualizaciones
+     * del catálogo pendientes (normas nuevas, juegos nuevos) a los datos que ya existían.
+     */
     seedIfEmpty() {
-      if (repo.all('games').length) return false;
-      repo.transaction(() => seedGames().forEach((g) => repo.put('games', g)));
-      return true;
+      const empty = repo.all('games').length === 0;
+      if (empty) repo.transaction(() => seedGames().forEach((g) => repo.put('games', g)));
+      applyCatalogUpdates();
+      return empty;
     },
+
+    applyCatalogUpdates,
 
     games: {
       list: () => sortGames(repo.all<GameDoc>('games')),

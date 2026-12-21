@@ -74,14 +74,16 @@
   "emoji": "7️⃣",
   "color": "#F59E0B",
   "category": "Push your luck",
-  "description": "Arriésgate robando cartas sin repetir números. Primero en llegar a 200 gana.",
+  "description": "Tienta a la suerte: consigue cartas sin repetir número. Se juega por rondas hasta que alguien alcanza 200 puntos.",
   "rules": [
-   "En cada ronda vas robando cartas una a una o te plantas.",
-   "Si robas un número que ya tienes, te pasas y sumas 0 en esa ronda.",
-   "Al plantarte sumas la suma de tus números más los modificadores (+2…+10, ×2).",
-   "Conseguir 7 números distintos (Flip 7) termina la ronda y da +15 puntos extra.",
-   "Cartas de acción: Congelar, Robar 3 y Segunda oportunidad.",
-   "La partida termina al final de la ronda en que alguien llega a 200 puntos. Gana quien tenga MÁS puntos."
+   "En tu turno pides «¡Una más!» (recibes una carta) o «Pasar» (te plantas con lo que tienes).",
+   "Si te sale un número que ya tienes, fallas: fuera de la ronda y 0 puntos.",
+   "Con 7 números distintos haces Flip 7: la ronda acaba y ganas 15 puntos extra.",
+   "Mejoras (+2 a +10 y ×2): suman a tu puntuación y no cuentan para el Flip 7.",
+   "Bloqueo: obliga a un jugador activo a plantarse.",
+   "Saca Tres: un jugador activo recibe 3 cartas seguidas.",
+   "Vida Extra: te salva una vez de un número repetido.",
+   "La ronda acaba cuando todos se han plantado o han fallado, o con un Flip 7."
   ],
   "mode": "points",
   "win_condition": "high",
@@ -106,16 +108,14 @@
    "flip7"
   ],
   "manufacturer": "The Op Games",
-  "objective": "Ser el primero en llegar a 200 puntos sin pasarte robando números repetidos.",
+  "objective": "Ser el primero en llegar a 200 puntos sin repetir números.",
   "setup": [
-   "Baraja las 94 cartas formando un único mazo.",
-   "El repartidor da una carta boca arriba a cada jugador para empezar la ronda."
+   "Baraja el mazo y elige al Repartidor (pasa a la izquierda cada ronda)."
   ],
   "scoring_notes": [
-   "Suma el valor de tus cartas de número; aplica ×2 antes de sumar los modificadores +2…+10.",
-   "Si consigues 7 números distintos (Flip 7) ganas 15 puntos extra y la ronda termina.",
-   "Si te pasas (número repetido) sumas 0 en la ronda.",
-   "Al final de la ronda en la que alguien llega a 200, gana quien tenga MÁS puntos."
+   "Suma tus números; con ×2 duplica esa suma; después suma las demás Mejoras y, si hiciste Flip 7, 15 más.",
+   "Quien falla suma 0 en la ronda.",
+   "Al final de la ronda en que alguien llega a 200, gana quien tenga más. Si hay empate, se juega otra ronda."
   ],
   "rules_url": "https://boardgamegeek.com/boardgame/420087/x/files",
   "image_url": "https://cf.geekdo-images.com/YrQxEB9Ef0kQorRApzG5vQ__previewthumb/img/Uz6XJlsaVYPaz3_4NFYr_C9yzVk=/fit-in/300x320/filters:strip_icc()/pic8780246.jpg",
@@ -139,15 +139,16 @@
   "emoji": "🧾",
   "color": "#8B5CF6",
   "category": "Faroleo / Bar",
-  "description": "Evita pagar la cuenta. Empiezas con un presupuesto y cada cuenta pagada se resta.",
+  "description": "Vais de tapas por los bares y en cada uno alguien tiene que pagar la cuenta: intenta no ser tú. Cuando alguien se queda sin dinero, gana quien conserve más.",
   "rules": [
-   "Presupuesto inicial según jugadores: 3→900 €, 4→1.000 €, 5→1.100 €, 6→1.200 €, 7→1.300 €, 8→1.400 €.",
-   "Cada jugador empieza con 5 cartas. En tu turno juegas una carta o pides la cuenta.",
-   "Una tapa nueva debe ser de igual o mayor precio que la anterior del mismo tipo. Los vinos forman grupos de hasta 5.",
-   "Debes pedir la cuenta si no puedes jugar. Puedes pedirla voluntariamente si se han jugado al menos tantas cartas como jugadores.",
-   "Tras pedir la cuenta se pueden jugar especiales (A Medias, A Pachas, Propina…). Se suma todo y se resta del presupuesto de quien paga.",
-   "La partida termina cuando alguien se queda sin dinero. Gana quien conserve MÁS dinero.",
-   "En Fun Party: introduce el importe que paga cada jugador (ej. «La Cuenta, Pablo, 100 puntos» resta 100 € a Pablo)."
+   "En tu turno juegas 1 carta (no robas).",
+   "Tapas: una pila por tipo (carne, pescado y verdura); cada carta debe costar igual o más que la anterior de su tipo.",
+   "El vino se puede jugar siempre; cuantos más vinos juntos, más caros.",
+   "Si no puedes jugar, pides la cuenta. También puedes pedirla cuando ya se han jugado tantas cartas como jugadores.",
+   "Quien pide la cuenta paga la suma de todas las cartas de la ronda.",
+   "Si se jugaron al menos tantas cartas como jugadores, quien paga cambia las cartas que quiera y su mano crece (máx. 10); si no, descarta toda su mano.",
+   "Todos roban hasta su tamaño de mano y quien pagó empieza la siguiente ronda.",
+   "Especiales: Plato quemado (bloquea un tipo de tapa), Toilette (nadie te afecta hasta tu turno), Café (dobla una tapa), Cumpleaños (te invitan), Premium, Cambio de sentido, A medias, A pachas y Propina."
   ],
   "mode": "countdown",
   "win_condition": "high",
@@ -175,16 +176,14 @@
    "cuenta"
   ],
   "manufacturer": "2Tomatoes Games",
-  "objective": "Evitar pagar la cuenta en los bares y ser quien conserve más dinero.",
+  "objective": "Ir de tapas y evitar pagar la cuenta. Cuando alguien se queda sin dinero, gana quien conserve más.",
   "setup": [
-   "Cada jugador anota su presupuesto inicial según el número de jugadores (Fun Party lo hace por ti).",
-   "Baraja las cartas y reparte 5 a cada jugador.",
-   "Deja espacio en el centro para las columnas de cada tipo de tapa y de vino."
+   "Ahorros iniciales: 900 € con 3 jugadores, y 100 € más por cada jugador extra (1.400 € con 8).",
+   "Reparte 5 cartas a cada jugador."
   ],
   "scoring_notes": [
-   "Quien paga la cuenta resta de su presupuesto la suma de todas las cartas jugadas en la ronda.",
-   "Las cartas especiales (A Medias, A Pachas, Propina, Premium…) modifican el importe.",
-   "La partida acaba cuando alguien se queda sin dinero. Gana quien conserve MÁS."
+   "Quien paga resta el importe de sus ahorros.",
+   "Cuando alguien se queda sin dinero, gana quien tenga MÁS."
   ],
   "rules_url": "https://2tomatoesgames.com/gb/la-cuenta-8437027014796.html",
   "image_url": "https://cf.geekdo-images.com/LJ-bH8ZCrVUZpwEhzjdE-Q__previewthumb/img/jMIdXYzIvAu_O5o-NYgOlsUiPco=/fit-in/300x320/filters:strip_icc()/pic8660315.png",
@@ -562,17 +561,19 @@
   "hidden": false
  },
  {
-  "name": "6 Nimmt!",
+  "name": "Toma 6",
   "emoji": "🐮",
   "color": "#EF4444",
   "category": "Cartas / Riesgo",
-  "description": "No seas el sexto en una fila o te llevarás las cabezas de buey. Fin a 66.",
+  "description": "Acumula la menor cantidad de bueyes (puntos negativos). Se juegan rondas hasta que alguien alcanza 66 bueyes o más.",
   "rules": [
-   "Hay 4 filas en la mesa. Todos eligen una carta a la vez y se colocan de menor a mayor.",
-   "Cada carta va a la fila cuyo final sea el número más alto pero inferior a ella.",
-   "Si tu carta es la sexta de la fila, te llevas las 5 anteriores (sus cabezas de buey).",
-   "Si tu carta es menor que todos los finales, eliges una fila y te la llevas.",
-   "La partida acaba cuando alguien llega a 66 cabezas. Gana quien tenga MENOS."
+   "Todos eligen a la vez una carta y la revelan al mismo tiempo.",
+   "Se colocan de la más baja a la más alta, siempre a la derecha de una fila y en orden ascendente.",
+   "Cada carta va a la fila cuya última carta tenga el valor más cercano por debajo.",
+   "Si tu carta sería la sexta de la fila, te llevas esas 5 cartas y la tuya empieza la fila.",
+   "Si tu carta es más baja que el final de todas las filas, te llevas la fila que elijas y la tuya la empieza.",
+   "Las cartas que te llevas van a tu pila de bueyes y no se vuelven a jugar.",
+   "La ronda acaba al jugar las 10 cartas: se anotan los bueyes y se reparte de nuevo."
   ],
   "mode": "points",
   "win_condition": "low",
@@ -583,28 +584,29 @@
   "start_scores": {},
   "start_score_default": 0,
   "entry_mode": "round",
-  "entry_label": "cabezas",
+  "entry_label": "bueyes",
   "default_entry": null,
   "alert_margin": 12,
   "min_players": 2,
   "max_players": 10,
   "aliases": [
+   "toma 6",
+   "toma seis",
    "6 nimmt",
    "seis nimmt",
    "nimmt",
-   "toma 6",
-   "toma seis",
-   "6 nimt"
+   "6 nimt",
+   "toma6"
   ],
   "manufacturer": "AMIGO",
-  "objective": "Llevarte el menor número de cabezas de buey.",
+  "objective": "Acumular el menor número de bueyes (puntos negativos).",
   "setup": [
-   "Reparte 10 cartas a cada jugador.",
-   "Coloca 4 cartas boca arriba en columna: serán el inicio de las 4 filas."
+   "Reparte 10 cartas a cada jugador; cada uno las ordena de menor a mayor.",
+   "Pon 4 cartas boca arriba en el centro: cada una empieza una fila (máximo 5 cartas por fila)."
   ],
   "scoring_notes": [
-   "Cada carta que te llevas suma sus cabezas de buey (1 a 7).",
-   "La partida termina cuando alguien llega a 66. Gana quien tenga MENOS."
+   "Bueyes por carta: acabadas en 5 → 2; múltiplos de 10 → 3; dobles (11, 22…) → 5; el 55 → 7; el resto → 1.",
+   "Fin cuando alguien llega a 66 bueyes. Gana quien tenga MENOS."
   ],
   "rules_url": "https://boardgamegeek.com/boardgame/432/x/files",
   "image_url": "https://cf.geekdo-images.com/WuOY1XAIJQ-RGAmT_apW_w__previewthumb/img/WVHvt65NbYpXOPXj3u-l-44fbR0=/fit-in/300x320/filters:strip_icc()/pic8632998.jpg",
@@ -621,7 +623,7 @@
   "id": "6-nimmt",
   "is_custom": false,
   "sort_order": 9,
-  "hidden": true
+  "hidden": false
  },
  {
   "name": "Love Letter",
@@ -1058,15 +1060,15 @@
   "emoji": "😈",
   "color": "#8B5CF6",
   "category": "Cartas, tentar suerte",
-  "description": "Versión más agresiva de Flip 7. Mantiene la mecánica de ir pidiendo cartas sin repetir número, pero añade cartas de acción más malvadas y modificadores que pueden hundir la puntuación de los rivales.",
+  "description": "Flip 7 con interacción y cartas para fastidiar: puntúas el total de tus cartas de número, pero tus cartas nunca están a salvo. Primero en llegar a 200.",
   "rules": [
-   "Al inicio de la ronda, el repartidor da una carta boca arriba a cada jugador, uno a uno, empezando por su izquierda.",
-   "En tu turno decides plantarte (te quedas con tus cartas y sales de la ronda) o pedir otra carta, que se te da boca arriba.",
-   "Si recibes una carta de número que ya tienes delante, quedas eliminado de la ronda y no puntúas nada en ella.",
-   "Las cartas de modificador se colocan junto a tus números y alteran tu puntuación al final de la ronda; algunas son negativas y te perjudican.",
-   "Las cartas de acción se resuelven de inmediato y, en esta versión, se usan sobre todo contra otro jugador activo (congelarlo, obligarle a robar varias cartas, quitarle o cambiarle cartas, etc.).",
-   "Si consigues 7 cartas de número distintas, la ronda termina inmediatamente y recibes una bonificación de 15 puntos.",
-   "La ronda también termina cuando todos los jugadores se han plantado, han sido congelados o han sido eliminados."
+   "En tu turno pides carta o te plantas.",
+   "Si repites número te pasas y sumas 0. Con 7 números distintos haces Flip 7: fin de ronda y +15.",
+   "Números especiales: Zero (puntúas 0 salvo con Flip 7), Unlucky 7 (descartas todo menos el 7) y Lucky 13 (puedes tener dos 13).",
+   "Acciones, sobre cualquier jugador que no se haya pasado: Just One More! (roba una y se planta), Flip Four! (roba cuatro), Swap (intercambia dos cartas), Steal (robas una carta) y Discard (le haces descartar una).",
+   "Modificadores (−2 a −10 y ÷2): se los puedes poner a cualquier jugador que no se haya pasado.",
+   "La ronda acaba cuando todos se han plantado o pasado, o con un Flip 7.",
+   "Modo brutal (opcional): las puntuaciones pueden ser negativas y el Flip 7 puede restar 15 a otro jugador."
   ],
   "mode": "points",
   "win_condition": "high",
@@ -1091,18 +1093,14 @@
    "flip siete con venganza"
   ],
   "manufacturer": "The Op Games",
-  "objective": "Ser el primer jugador en alcanzar 200 puntos o más acumulando cartas de número sin repetir ninguna y fastidiando a los rivales con las cartas de acción.",
+  "objective": "Ser el primero en llegar a 200 puntos, con cartas para fastidiar a los rivales.",
   "setup": [
-   "Baraja bien todo el mazo de cartas (números, modificadores y acciones).",
-   "Coloca el mazo boca abajo en el centro de la mesa, al alcance de todos.",
-   "Elige al repartidor de la primera ronda; el turno de repartir rota cada ronda hacia la izquierda.",
-   "Prepara papel y lápiz (o la app) para anotar la puntuación acumulada de cada jugador."
+   "Baraja bien el mazo y elige al Repartidor (pasa a la izquierda cada ronda).",
+   "El Repartidor da una carta boca arriba a cada jugador."
   ],
   "scoring_notes": [
-   "Al final de la ronda, cada jugador no eliminado suma el valor de sus cartas de número y aplica sus modificadores (positivos o negativos).",
-   "Conseguir 7 números distintos otorga 15 puntos extra.",
-   "Los jugadores eliminados por repetir número puntúan 0 en esa ronda.",
-   "Las puntuaciones se acumulan ronda a ronda; cuando al menos un jugador llega a 200 puntos al terminar una ronda, gana quien tenga la puntuación más alta."
+   "Suma tus números, divide entre 2 si tienes ÷2 y resta los demás modificadores (mínimo 0). Flip 7: +15.",
+   "Al final de la ronda en que alguien llega a 200, gana quien tenga más."
   ],
   "rules_url": "",
   "image_url": "https://cf.geekdo-images.com/ZW3pPCcG069GkXkk7HSHlg__itemrep/img/PEHaeCmXrdFkOE6c4oUM0_0zsdY=/fit-in/246x300/filters:strip_icc()/pic9385115.jpg",
@@ -1256,6 +1254,118 @@
   "id": "70585564-f69a-4fe7-b257-c203dc3fab32",
   "is_custom": true,
   "sort_order": 100,
+  "hidden": false
+ },
+ {
+  "name": "Jungo",
+  "emoji": "🍌",
+  "color": "#EAB308",
+  "category": "Cartas / Descarte",
+  "description": "Sé el primero en jugar todas tus cartas… sin poder cambiar nunca el orden de tu mano.",
+  "rules": [
+   "En tu turno juegas cartas o robas del Jungo.",
+   "Para jugar: cartas del mismo número, juntas en tu mano y más fuertes que las de la mesa (más cartas, o las mismas pero de valor más alto).",
+   "Las cartas que superas puedes meterlas en tu mano donde quieras o descartarlas.",
+   "Si robas, la carta va a tu mano, al descarte, o la juegas al momento gritando «¡JUNGO!» (puedes sumarle cartas iguales que tengas juntas).",
+   "Si nadie supera tu jugada, la descartas en tu turno y empiezas otra con lo que quieras.",
+   "Las cartas dobles valen cualquiera de sus dos números."
+  ],
+  "mode": "points",
+  "win_condition": "high",
+  "end_type": "target",
+  "target_score": 2,
+  "target_by_players": {},
+  "rounds_count": null,
+  "start_scores": {},
+  "start_score_default": 0,
+  "entry_mode": "free",
+  "entry_label": "rondas ganadas",
+  "default_entry": 1,
+  "alert_margin": 1,
+  "min_players": 2,
+  "max_players": 5,
+  "aliases": [
+   "jungo",
+   "yungo",
+   "jungó",
+   "el jungo"
+  ],
+  "manufacturer": "Happy Camper / Cocktail Games",
+  "objective": "Ser el primero en quedarte sin cartas, sin poder cambiar nunca el orden de tu mano.",
+  "setup": [
+   "Reparte 10 cartas con 2–3 jugadores u 8 con 4–5. Nunca puedes reordenar tu mano.",
+   "El resto forma el mazo de robo: el Jungo."
+  ],
+  "scoring_notes": [
+   "Gana la ronda quien se queda sin cartas.",
+   "Se recomienda jugar varias rondas: gana quien primero gane 2."
+  ],
+  "rules_url": "",
+  "image_url": null,
+  "images": [],
+  "bgg_id": null,
+  "teams": false,
+  "id": "jungo",
+  "is_custom": false,
+  "sort_order": 16,
+  "hidden": false
+ },
+ {
+  "name": "Saboteur",
+  "emoji": "⛏️",
+  "color": "#D97706",
+  "category": "Roles ocultos",
+  "description": "Buscadores de oro contra saboteadores ocultos. Tras tres rondas gana quien tenga más pepitas.",
+  "rules": [
+   "En tu turno juegas una carta o pasas descartando una, y luego robas.",
+   "Los túneles deben encajar con el laberinto: los mineros quieren llegar al tesoro y los saboteadores impedirlo sin ser descubiertos.",
+   "Herramienta rota: el jugador afectado no puede poner túneles hasta que se la reparen.",
+   "Derrumbe quita una carta del laberinto; Mapa te deja mirar en secreto un destino.",
+   "Al llegar a un destino se descubre: si es el tesoro acaba la ronda; si es piedra, se sigue.",
+   "La ronda también acaba si nadie tiene cartas. Entonces se revelan los roles."
+  ],
+  "mode": "points",
+  "win_condition": "high",
+  "end_type": "rounds",
+  "target_score": null,
+  "target_by_players": {},
+  "rounds_count": 3,
+  "start_scores": {},
+  "start_score_default": 0,
+  "entry_mode": "round",
+  "entry_label": "pepitas",
+  "default_entry": null,
+  "alert_margin": 3,
+  "min_players": 3,
+  "max_players": 10,
+  "aliases": [
+   "saboteur",
+   "saboteurs",
+   "saboteador",
+   "saboteadores",
+   "sabotaje",
+   "sabotur"
+  ],
+  "manufacturer": "AMIGO / Mercurio",
+  "objective": "Mineros contra saboteadores ocultos: tras 3 rondas gana quien tenga más pepitas.",
+  "setup": [
+   "Cada jugador recibe en secreto una carta de enano: minero o saboteador (cuántos de cada depende del número de jugadores).",
+   "Coloca la carta de inicio y las 3 de destino boca abajo; solo una tiene el tesoro.",
+   "Reparte 6 cartas (3–5 jugadores), 5 (6–7) o 4 (8–10). El resto es el mazo."
+  ],
+  "scoring_notes": [
+   "Si ganan los mineros: se reparten tantas cartas de pepitas como jugadores entre los mineros, empezando por quien llegó al tesoro.",
+   "Si ganan los saboteadores: 1 saboteador → 4 pepitas; 2–3 → 3 cada uno; 4 → 2 cada uno.",
+   "Tras 3 rondas gana quien tenga más pepitas."
+  ],
+  "rules_url": "",
+  "image_url": null,
+  "images": [],
+  "bgg_id": null,
+  "teams": false,
+  "id": "saboteur",
+  "is_custom": false,
+  "sort_order": 17,
   "hidden": false
  }
 ]

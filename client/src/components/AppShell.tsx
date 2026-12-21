@@ -16,7 +16,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-[#090A10] text-zinc-100">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(6,182,212,0.08),transparent_50%)]" />
-      <main className="relative z-10 mx-auto w-full max-w-2xl px-4 pt-4 pb-36">
+      <main className="relative z-10 mx-auto w-full max-w-2xl px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-36">
         <Outlet />
       </main>
       <VoiceButton />

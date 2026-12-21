@@ -35,7 +35,7 @@ ok(await p2.getByText(/Turno de Luis/).isVisible(),'Datos visibles en otra pesta
 await p2.goto(B+'ajustes?tab=partidas',W); await p2.getByText('Copia de seguridad').waitFor();
 const [dl]=await Promise.all([p2.waitForEvent('download'), p2.getByRole('button',{name:'Exportar'}).click()]);
 const file=await dl.path(); const data=JSON.parse((await import('node:fs')).readFileSync(file,'utf8'));
-ok(data.app==='fun-party'&&data.players.length===3&&data.matches.length===1&&data.games.length===20,'Exportar copia JSON');
+ok(data.app==='fun-party'&&data.players.length===3&&data.matches.length===1&&data.games.length===22,'Exportar copia JSON');
 // importar en un contexto limpio (otro "móvil")
 const ctx2=await b.newContext({viewport:{width:430,height:900}}); const q=await ctx2.newPage();
 await q.goto(B+'ajustes?tab=partidas',W); await q.getByText('Copia de seguridad').waitFor();

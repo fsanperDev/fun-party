@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AiSettings } from '../components/AiSettings';
 import { PageHeader } from '../components/AppShell';
 import { GamesManager } from '../components/GamesManager';
+import { InstallCard } from '../components/InstallCard';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerFormDialog } from '../components/PlayerFormDialog';
 import { Button } from '../components/ui/Button';
@@ -226,6 +227,7 @@ export default function Settings() {
   return (
     <div>
       <PageHeader eyebrow="Configuración general" title="Ajustes" />
+      <InstallCard />
       <Tabs
         className="mb-4"
         value={tab}
